@@ -669,7 +669,7 @@
                   .split(" ")
                   .includes(t),
             )
-            .map((t) => t.replace(/^([a-z]{5,}[^s])s$/, "$1")),
+            .map((t) => t.replace(/^gravitational$/, "gravity").replace(/^([a-z]{3,})ies$/, "$1y").replace(/^([a-z]{5,}[^s])s$/, "$1")),
         );
       const wanted = terms(q),
         covered = new Set(),
@@ -1289,7 +1289,7 @@
               .split(" ")
               .includes(t),
         )
-        .map((t) => t.replace(/^([a-z]{4,}[^s])s$/, "$1"));
+        .map((t) => t.replace(/^gravitational$/, "gravity").replace(/^([a-z]{3,})ies$/, "$1y").replace(/^([a-z]{4,}[^s])s$/, "$1"));
     let mission;
     function agentHome() {
       panel(
@@ -1302,7 +1302,7 @@
           ]
             .map((t) => '<button class="item example">' + t + "</button>")
             .join("") +
-          "<button id=providers class=item>How the four connectors work ↗</button>" +
+          "<button id=providers class=item>Replay a private Sprite run ↗</button>" +
           (mission
             ? "<button id=resume class=item>Resume · " +
               esc(mission.q) +
@@ -1323,32 +1323,31 @@
     function providerTour() {
       panel(
         "Inside the Sprite",
-        "<p>Integration guide · These examples explain the private workflow. No provider calls are made here.</p>" +
-          [
-            [
-              "Box",
-              "Select a .txt or .md file by ID. Threadlight copies its text and retains a link to the original. It never calls Box Sign.",
-            ],
-            [
-              "GitHub",
-              "Enter an owner/repository pair to read its README. The repository link travels with each excerpt.",
-            ],
-            [
-              "Pinecone",
-              "Opt in to embed the first 1,500 characters per memory. The Sprite stores the vectors locally and uses their similarity to suggest links.",
-            ],
-            [
-              "Deepgram",
-              "Record a question for up to 30 seconds. After confirmation, the Sprite transcribes the clip and searches the atlas. Usage may be billed.",
-            ],
-          ]
-            .map(
-              ([t, d], i) =>
-                "<h3>" + dot(topics[i]) + t + "</h3><p>" + d + "</p>",
-            )
-            .join("") +
-          "<button id=again>← Research agent</button>",
+        "<p>Recorded results · Synthetic data · No live calls</p>" +
+          "<div id=record></div><button class=primary id=nextRun>Next result →</button>" +
+          "<button class=item id=again>← Research agent</button>",
       );
+      const results = [
+        ["Deepgram", "Nova-3 transcribed a synthetic voice clip", "How does gravity shape galaxies?"],
+        ["Box", "Imported Threadlight-Galaxy.md · 132 bytes", "Gravity gathers gas inside dark matter halos. As gas cools, angular momentum helps it settle into a rotating disk where stars form."],
+        ["Pinecone", "multilingual-e5-large · One note embedded", "The Sprite stored a 1,024-dimensional vector for the Box note in a temporary SQLite database."],
+        ["Qwen 2.5 · Local AI", "Draft from the Box excerpt · Check against the source", "Gravity shapes galaxies by gathering gas inside dark matter halos, which then cools and settles into a rotating disk where stars form."],
+        ["GitHub", "Separate import test · networkx/networkx", "Imported the repository README as a memory with a link to its source."],
+      ];
+      let frame = 0;
+      function showResult() {
+        const [provider, action, result] = results[frame];
+        $("record").innerHTML =
+          '<div class=measure>' + (frame + 1) + ' / ' + results.length + '</div><h3>' +
+          esc(provider) + '</h3><p>' + esc(action) + '</p><div class=item>' +
+          esc(result) + '</div>';
+        $("nextRun").textContent = frame === results.length - 1 ? "Replay ↺" : "Next result →";
+      }
+      $("nextRun").onclick = () => {
+        frame = (frame + 1) % results.length;
+        showResult();
+      };
+      showResult();
       $("again").onclick = agentHome;
     }
     function startMission(q) {
@@ -1450,6 +1449,7 @@
               : "<p>Try a more specific question or add relevant notes.</p>") +
             "<button class=item id=again>New question</button>",
         );
+        // End private inference
         if ($("packet"))
           $("packet").onclick = () => {
             const text = [
@@ -1493,7 +1493,7 @@
           (a, t) => a + (gaps.includes(t) ? 1 : 0) + (centroid.get(t) || 0),
           0,
         );
-      d.quote = (lines.sort((a, b) => rank(b) - rank(a))[0] || d.n.body).slice(
+      d.quote = d.n.body.length <= 420 ? d.n.body : (lines.sort((a, b) => rank(b) - rank(a))[0] || d.n.body).slice(
         0,
         420,
       );

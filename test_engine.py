@@ -6,6 +6,16 @@ os.environ['MG_DB'] = str(Path(tmp.name) / 'test.db')
 import app
 
 class EngineTests(unittest.TestCase):
+    def test_local_draft(self):
+        with patch.object(app.subprocess, 'run') as run:
+            run.return_value.stdout = '"A draft."'
+            self.assertEqual(app.summarize(dict(question='Why?', evidence=['A note.'])), 'A draft.')
+            self.assertEqual(run.call_args.kwargs['timeout'],45)
+            for bad in [[], [''] , ['x'*421], ['x']*4]:
+                with self.assertRaises(ValueError):
+                    app.summarize(dict(question='Why?', evidence=bad))
+            run.assert_called_once()
+
     def setUp(self):
         self.c = app.connect()
         self.addCleanup(self.c.close)

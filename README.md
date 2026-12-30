@@ -10,7 +10,19 @@ Threadlight is a personal research agent for Fly.io Sprites. Ask a question, col
 
 Open **Research agent** and choose “How do graphs connect ideas across documents?” Keep the first source, Graph databases. The next pick is Knowledge graphs. Restart the experiment by selecting the same question again and skip the first source instead. Threadlight chooses Search indexes. Export the finished reading list to inspect the excerpts, skipped sources and uncovered terms.
 
-The agent uses a local Rocchio relevance-feedback model. It builds TF-IDF vectors, moves the question vector toward accepted notes and away from skipped ones, then ranks again using missing terms and neighbors in the graph. It stops after three accepted notes, six reviews or no remaining candidates. It quotes source text and does not use an LLM. Ratings stay in the current tab. The public build removes write handlers, microphone access and provider calls. The connector guide illustrates the private workflow.
+The agent uses a local Rocchio relevance-feedback model. It builds TF-IDF vectors, moves the question vector toward accepted notes and away from skipped ones, then ranks again using missing terms and neighbors in the graph. It stops after three accepted notes, six reviews or no remaining candidates. Ranking and extraction run in the browser. On a configured private Sprite, choose **Draft answer on this Sprite** to ask Qwen to synthesize only the kept excerpts. Ratings stay in the current tab. The public build removes write handlers, microphone access and provider calls. Choose **Replay a private Sprite run** to inspect recorded results. The separate GitHub test imported networkx/networkx. Deepgram Nova-3 transcribed a synthetic voice question, Box supplied a 132-byte astronomy note, and Pinecone returned a 1,024-dimensional embedding for it. Qwen ran on that text and the transcript. The replay contains no live requests or private file IDs.
+
+## Optional local inference
+
+Install Node and the CPU runtime on the same Sprite as the app. From the project directory run
+
+```sh
+mkdir -p ~/threadlight-model
+(cd ~/threadlight-model && npm install node-llama-cpp@3.22.5 && node --input-type=module -e 'import {getLlama} from "node-llama-cpp"; await getLlama({gpu:false})')
+curl -fL https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf -o ~/threadlight-model/model.gguf
+```
+
+Keep synthesize.mjs beside app.py and make node available on the service PATH. The model runs on CPU, one request at a time, with a 45-second timeout. Sprite compute and storage can incur costs. There is no external inference API. Compare the draft with the original excerpts because the small model can make mistakes. The reading list remains usable without the model.
 
 ## Run locally
 

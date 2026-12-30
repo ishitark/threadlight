@@ -12,6 +12,7 @@ def replace_block(start,end,replacement):
     global html
     i=html.index(start)
     html=html[:i]+replacement+html[html.index(end,i):]
+replace_block('        // Private inference','        // End private inference','')
 replace_block('    async function api','    window.onunhandledrejection',r"""
     const sample=DATA;
     async function api(action,data={}){

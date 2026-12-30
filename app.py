@@ -47,8 +47,35 @@ def graph(c,q):
         n['score']=dot(weight(words(q)),vectors[i])+int(bool(q) and q.lower() in (n['title']+' '+n['body']+' '+n['topic']).lower())
     return rows
 topics=['Intelligence','Design','Engineering','Science','Learning']
+import threading
+model_slot = threading.BoundedSemaphore(1)
+
+def summarize(d):
+    question, evidence = d['question'], d['evidence']
+    if not isinstance(question,str) or not 0 < len(question) <= 240:
+        raise ValueError()
+    if not isinstance(evidence,list) or not 1 <= len(evidence) <= 3 or not all(
+        isinstance(x,str) and 0 < len(x) <= 420 for x in evidence
+    ):
+        raise ValueError()
+    if not model_slot.acquire(blocking=False):
+        raise RuntimeError()
+    try:
+        output = subprocess.run(
+            ['node','synthesize.mjs'], check=True, timeout=45,
+            input=json.dumps(dict(question=question,evidence=evidence)),
+            capture_output=True, text=True
+        )
+        answer = json.loads(output.stdout.strip().splitlines()[-1])
+        if not isinstance(answer,str) or not answer.strip():
+            raise ValueError()
+        return answer
+    finally:
+        model_slot.release()
+
 def run(c,d):
     action=d['action']
+    if action=='summarize':return summarize(d)
     if action=='graph':return graph(c,d.get('q',''))
     if action=='voice':
         x=json.loads(call('deepgram','/v1/listen?model=nova-3&smart_format=true',base64.b64decode(d['audio']),'audio/webm'))
