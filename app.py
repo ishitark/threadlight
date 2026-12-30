@@ -50,6 +50,15 @@ topics=['Intelligence','Design','Engineering','Science','Learning']
 import threading
 model_slot = threading.BoundedSemaphore(1)
 
+STOP=set('the and that this with from have been were what which when where there their about would could should into than then them they your only also does not are for was but can how why who its our out any all'.split())
+def content_words(text):
+    return {w for w in re.findall(r'[a-z0-9]+',text.lower()) if len(w)>3 and w not in STOP}
+def grounded(answer,evidence):
+    # Cheap guard for the small model: most content words must occur in the evidence.
+    if 'insufficient evidence' in answer.lower():return True
+    words=content_words(answer)
+    return bool(words) and len(words&content_words(' '.join(evidence)))/len(words)>=0.5
+
 def summarize(d):
     question, evidence = d['question'], d['evidence']
     if not isinstance(question,str) or not 0 < len(question) <= 240:
@@ -69,7 +78,7 @@ def summarize(d):
         answer = json.loads(output.stdout.strip().splitlines()[-1])
         if not isinstance(answer,str) or not answer.strip():
             raise ValueError()
-        return answer
+        return dict(answer=answer,supported=grounded(answer,evidence))
     finally:
         model_slot.release()
 

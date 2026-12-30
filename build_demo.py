@@ -8,11 +8,12 @@ with tempfile.TemporaryDirectory() as tmp:
         rows=app.graph(c,'')
     assert len(rows)==25 and all(n['source']=='Example' for n in rows)
 html=Path('index.html').read_text()
-def replace_block(start,end,replacement):
+def replace_block(start,end,replacement,drop_end=False):
     global html
     i=html.index(start)
-    html=html[:i]+replacement+html[html.index(end,i):]
-replace_block('        // Private inference','        // End private inference','')
+    j=html.index(end,i)+(len(end) if drop_end else 0)
+    html=html[:i]+replacement+html[j:]
+replace_block('        // Private inference','        // End private inference','',True)
 replace_block('    async function api','    window.onunhandledrejection',r"""
     const sample=DATA;
     async function api(action,data={}){
@@ -36,6 +37,6 @@ replace_block('        $("draft").onclick', '      };\n      renderBrief();', ''
 replace_block('      $("reflect").onclick', '    }\n    let canvas', '')
 html=html.replace('<button id=draft>Save as a note</button>', '').replace('<button class=primary id=reflect>Write a reflection</button>', '')
 html=html.replace('id="add" class="primary">＋ Add memory','id="watchDemo" class="primary">▶ Watch demo').replace('Pinecone settings','View project on GitHub').replace('>Tools</button>','>GitHub ↗</button>').replace('My atlas','Sample atlas').replace('No path yet. Add a bridging note or run Memory tools.','No path in this sample. Try two other memories.')
-assert all(x not in html for x in ['fetch(', 'getUserMedia', 'removeNote(', 'Save as a note','Write a reflection','"add"', 'id="mic"', 'api("delete"'])
+assert all(x not in html for x in ['private inference', 'fetch(', 'getUserMedia', 'removeNote(', 'Save as a note','Write a reflection','"add"', 'id="mic"', 'api("delete"'])
 assert 'id="watchDemo"' in html and 'id="research"' in html
 Path('docs/index.html').write_text(html)

@@ -2,9 +2,10 @@ import { homedir } from 'node:os';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const root = homedir() + '/threadlight-model';
+const modelPath = process.env.THREADLIGHT_MODEL || root + '/model.gguf';
 const {getLlama, LlamaChatSession} = await import(pathToFileURL(root + '/node_modules/node-llama-cpp/dist/index.js'));
 const llama = await getLlama({gpu:false, build:"never"});
-const model = await llama.loadModel({modelPath:root + '/model.gguf'});
+const model = await llama.loadModel({modelPath});
 const context = await model.createContext({contextSize:2048, threads:2});
 const session = new LlamaChatSession({
   contextSequence:context.getSequence(),
