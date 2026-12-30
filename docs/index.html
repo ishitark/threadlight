@@ -387,7 +387,33 @@
       outline: 2px solid #cfbfff;
       outline-offset: 2px;
     }
-  #mic,#reflect,#draft,.plain{display:none!important}</style>
+    #research {
+      pointer-events: auto;
+      margin-top: 15px;
+      border-color: #a492ed66;
+      background: #262043;
+      color: #dfd6ff;
+      font-weight: 600;
+    }
+    #research:hover {
+      background: #403263;
+    }
+    summary {
+      cursor: pointer;
+      color: #b8acec;
+      margin-top: 18px;
+    }
+    #content p {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 760px) {
+      #research {
+        margin: 3px 0;
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+    }
+  </style>
   <header>
     <div class="row">
       <svg
@@ -422,26 +448,9 @@
         placeholder="Ask or search your memories…"
         aria-label="Search"
         autocomplete="off"
-      /><button
-        type="button"
-        id="mic"
-        class="icon"
-        title="Voice search via Deepgram"
-        aria-label="Voice search"
-      >
-        <svg
-          width="18"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-        >
-          <rect x="6" y="1" width="6" height="10" rx="3" />
-          <path d="M3 8a6 6 0 0 0 12 0M9 14v4" />
-        </svg>
-      </button>
+      />
     </form>
-    <button id="add" class="primary">▶ Watch demo</button>
+    <button id="watchDemo" class="primary">▶ Watch demo</button>
   </header>
   <main>
     <canvas
@@ -452,6 +461,7 @@
       <h1>Sample atlas</h1>
       <small id="stats"></small>
       <div id="legend"></div>
+      <button id="research">✦ Research agent</button>
     </aside>
     <div id="dock">
       <button class="active" id="map">✧ Map</button
@@ -578,22 +588,9 @@
               item(by[j], k.length ? "Shared: " + k.join(", ") : by[j].topic),
             )
             .join("") +
-          '<button class=plain onclick="removeNote(' +
-          id +
-          ')">Remove from galaxy</button>',
+          "",
       );
       draw();
-    }
-    async function removeNote(id) {
-      if (
-        confirm(
-          "Permanently remove this memory from Threadlight? The original source is unchanged.",
-        )
-      ) {
-        await api("delete", { id });
-        hide();
-        await load();
-      }
     }
     function browse() {
       panel(
@@ -700,7 +697,7 @@
               ? '<button class="primary" id="bridge">Trace sources ↗</button>'
               : "") +
             '<button id="downloadBrief">Export brief</button>' +
-            "<button id=draft>Save as a note</button></div>",
+            "</div>",
         );
         for (const button of document.querySelectorAll("[data-evidence]")) {
           button.onclick = () => {
@@ -747,16 +744,6 @@
           );
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        };
-        $("draft").onclick = () => {
-          $("add").click();
-          $("title").value = q.slice(0, 120);
-          $("body").value = picked
-            .map(
-              ({ n, s }, i) =>
-                "[" + (i + 1) + "] " + s + "\n— " + n.title + " · " + n.source,
-            )
-            .join("\n\n");
         };
       };
       renderBrief();
@@ -817,7 +804,7 @@
       );
     };
     $('ai').onclick=()=>window.open('https://github.com/ishitark/threadlight','_blank','noopener');
-    $('add').onclick=()=>panel('Threadlight in action','<video controls autoplay playsinline style="width:100%" src="demo.mp4"></video><p>Sample data only. The private Sprite supports imports, voice search and saved memories.</p><a href="demo.mp4">Open full video ↗</a>');
+    $('watchDemo').onclick=()=>panel('Threadlight in action','<video controls autoplay playsinline style="width:100%" src="demo.mp4"></video><p>Sample data only. The private Sprite supports imports, voice search and saved memories.</p><a href="demo.mp4">Open full video ↗</a>');
     function rand() {
       seed = (seed * 16807) % 2147483647;
       return seed / 2147483647;
@@ -1067,6 +1054,7 @@
         .join("");
     }
     async function load() {
+      mission = null;
       notes = await api("graph");
       by = {};
       let counts = {},
@@ -1187,6 +1175,272 @@
     }
     $("trace").onclick = () => trace();
 
+    // Rocchio relevance feedback over TF-IDF features. No network or model keys.
+    const lex = (s) =>
+      (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
+        .filter(
+          (t) =>
+            t.length > 2 &&
+            !"the and for with what why how can this that into does from about should would could which are did explain tell between using find help understand"
+              .split(" ")
+              .includes(t),
+        )
+        .map((t) => t.replace(/^([a-z]{4,}[^s])s$/, "$1"));
+    let mission;
+    function agentHome() {
+      panel(
+        "Research agent",
+        '<p>Give me a question. I’ll choose a source, learn from your feedback and assemble a reading list with excerpts.</p><form id="task"><label>Research question<input required maxlength=240 id="goal" placeholder="What should I investigate?"></label><button class=primary>Start research ↗</button></form><h3>Try a question</h3>' +
+          [
+            "How do graphs connect ideas across documents?",
+            "How can I practice memory retrieval?",
+            "How does gravity shape galaxies?",
+          ]
+            .map((t) => '<button class="item example">' + t + "</button>")
+            .join("") +
+          "<button id=providers class=item>How the four connectors work ↗</button>" +
+          (mission
+            ? "<button id=resume class=item>Resume · " +
+              esc(mission.q) +
+              "</button>"
+            : ""),
+      );
+      $("goal").value = $("q").value.trim().slice(0, 240);
+      $("task").onsubmit = (e) => {
+        e.preventDefault();
+        startMission($("goal").value);
+      };
+      document
+        .querySelectorAll(".example")
+        .forEach((el) => (el.onclick = () => startMission(el.textContent)));
+      $("providers").onclick = providerTour;
+      if ($("resume")) $("resume").onclick = stepMission;
+    }
+    function providerTour() {
+      panel(
+        "Inside the Sprite",
+        "<p>Integration guide · These examples explain the private workflow. No provider calls are made here.</p>" +
+          [
+            [
+              "Box",
+              "Select a .txt or .md file by ID. Threadlight copies its text and retains a link to the original. It never calls Box Sign.",
+            ],
+            [
+              "GitHub",
+              "Enter an owner/repository pair to read its README. The repository link travels with each excerpt.",
+            ],
+            [
+              "Pinecone",
+              "Opt in to embed the first 1,500 characters per memory. The Sprite stores the vectors locally and uses their similarity to suggest links.",
+            ],
+            [
+              "Deepgram",
+              "Record a question for up to 30 seconds. After confirmation, the Sprite transcribes the clip and searches the atlas. Usage may be billed.",
+            ],
+          ]
+            .map(
+              ([t, d], i) =>
+                "<h3>" + dot(topics[i]) + t + "</h3><p>" + d + "</p>",
+            )
+            .join("") +
+          "<button id=again>← Research agent</button>",
+      );
+      $("again").onclick = agentHome;
+    }
+    function startMission(q) {
+      q = q.trim();
+      if (!lex(q).length)
+        return toast("Add a specific subject to your question.");
+      const freq = new Map(),
+        docs = notes.map((n) => {
+          const tokens = lex(
+            n.title + " " + n.title + " " + n.body.slice(0, 16000),
+          );
+          for (const t of new Set(tokens)) freq.set(t, (freq.get(t) || 0) + 1);
+          return { n, tokens };
+        });
+      const vector = (tokens) => {
+        const v = new Map();
+        for (const t of tokens) v.set(t, (v.get(t) || 0) + 1);
+        let norm = 0;
+        for (const [t, count] of v) {
+          let x =
+            (1 + Math.log(count)) *
+            Math.log(1 + (1 + docs.length) / (1 + (freq.get(t) || 0)));
+          norm += x * x;
+          v.set(t, x);
+        }
+        for (const [t, x] of v) v.set(t, x / Math.sqrt(norm));
+        return v;
+      };
+      for (const d of docs) d.v = vector(d.tokens);
+      mission = {
+        q,
+        docs,
+        base: vector(lex(q)),
+        keep: [],
+        skip: [],
+        log: [],
+        done: false,
+      };
+      stepMission();
+    }
+    function stepMission() {
+      let m = mission;
+      if (!m) return agentHome();
+      const seen = [...m.keep, ...m.skip];
+      const centroid = new Map(m.base);
+      for (const [set, boost] of [
+        [m.keep, 0.85],
+        [m.skip, -0.65],
+      ])
+        for (const d of set)
+          for (const [t, w] of d.v)
+            centroid.set(t, (centroid.get(t) || 0) + (boost * w) / set.length);
+      const gaps = [...m.base.keys()].filter(
+        (t) => !m.keep.some((d) => lex(d.quote).includes(t)),
+      );
+      let choices = m.docs
+        .filter((d) => !seen.includes(d) && by[d.n.id])
+        .map((d) => {
+          let sum = 0;
+          for (const [t, w] of d.v) sum += w * (centroid.get(t) || 0);
+          const direct = [...m.base.keys()].filter((t) => d.v.has(t));
+          const linked = m.keep.some((k) =>
+            k.n.links.some((l) => l[1] === d.n.id),
+          );
+          d.score =
+            sum +
+            (linked ? 0.08 : 0) +
+            0.08 * direct.filter((t) => gaps.includes(t)).length;
+          d.reason = direct.length
+            ? "Matched " + direct.join(", ")
+            : "Linked to an accepted source";
+          d.valid = direct.length || linked;
+          return d;
+        })
+        .filter((d) => d.valid && d.score > 0)
+        .sort((a, b) => b.score - a.score);
+      const d = choices[0];
+      if (!d || m.keep.length >= 3 || seen.length >= 6 || m.done) {
+        m.done = true;
+        panel(
+          m.keep.length ? "Research packet" : "No sources selected",
+          "<p>" +
+            esc(m.q) +
+            "</p><div class=measure>" +
+            seen.length +
+            " reviewed · " +
+            m.keep.length +
+            " kept · " +
+            m.skip.length +
+            " skipped</div>" +
+            m.keep.map((d) => item(d.n, d.quote)).join("") +
+            (gaps.length
+              ? "<p>Still missing from these excerpts: " +
+                esc(gaps.join(", ")) +
+                "</p>"
+              : "<p>All question terms occur in the excerpts. Check the original context before relying on them.</p>") +
+            (m.keep.length
+              ? "<button class=primary id=packet>Download reading list ↓</button>"
+              : "<p>Try a more specific question or add relevant notes.</p>") +
+            "<button class=item id=again>New question</button>",
+        );
+        if ($("packet"))
+          $("packet").onclick = () => {
+            const text = [
+              m.q,
+              ...m.keep.map(
+                (d, i) =>
+                  i +
+                  1 +
+                  ". " +
+                  d.n.title +
+                  " · " +
+                  d.n.source +
+                  "\n" +
+                  d.quote,
+              ),
+              "Uncovered terms: " + (gaps.join(", ") || "none"),
+              "Review history",
+              ...m.log,
+            ].join("\n\n");
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(
+              new Blob([text], { type: "text/plain" }),
+            );
+            a.download = "Threadlight-reading-list.txt";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          };
+        $("again").onclick = () => {
+          mission = null;
+          agentHome();
+        };
+        return;
+      }
+      const lines = d.n.body
+        .slice(0, 16000)
+        .replace(/([^\n.!?])\n(?=[a-z])/g, "$1 ")
+        .split(/(?<=[.!?])\s+|\n+/)
+        .filter((s) => s.trim().length > 10);
+      const rank = (s) =>
+        [...new Set(lex(s))].reduce(
+          (a, t) => a + (gaps.includes(t) ? 1 : 0) + (centroid.get(t) || 0),
+          0,
+        );
+      d.quote = (lines.sort((a, b) => rank(b) - rank(a))[0] || d.n.body).slice(
+        0,
+        420,
+      );
+      selected = d.n.id;
+      filter = "";
+      legend();
+      draw();
+      panel(
+        "Research agent",
+        "<div class=measure>" +
+          m.keep.length +
+          " of 3 sources kept · " +
+          choices.length +
+          " candidates</div><p>" +
+          esc(m.q) +
+          "</p>" +
+          (seen.length
+            ? "<small>" +
+              esc(m.log.at(-1)) +
+              " · Reranked remaining notes</small>"
+            : "") +
+          "<h3>" +
+          dot(d.n.topic) +
+          esc(d.n.title) +
+          "</h3><article>" +
+          esc(d.quote) +
+          "</article><p>" +
+          esc(d.reason) +
+          " · " +
+          esc(d.n.source) +
+          "</p>" +
+          "<div class=brief-actions><button id=keep class=primary>Keep source</button><button id=skip>Skip</button></div>" +
+          (m.keep.length
+            ? "<button class=item id=finish>Finish reading list ↗</button>"
+            : "") +
+          "<details><summary>How I chose this</summary><p>I compare word weights, favor uncovered terms and follow links from sources you keep. Each vote moves the search toward useful notes and away from skipped ones. I stop after three picks or six reviews. Feedback stays in this tab.</p></details>",
+      );
+      for (const k of ["keep", "skip"])
+        $(k).onclick = () => {
+          m[k].push(d);
+          m.log.push((k === "keep" ? "Kept " : "Skipped ") + d.n.title);
+          stepMission();
+        };
+      if ($("finish"))
+        $("finish").onclick = () => {
+          m.done = true;
+          stepMission();
+        };
+    }
+    $("research").onclick = agentHome;
+
     function daily() {
       let n = notes
         .filter((a) => a.links.length)
@@ -1210,13 +1464,8 @@
               ? "Look for shared terms: " + l[2].join(", ")
               : "Compare the two ideas in your own words.",
           ) +
-          "</p><button class=primary id=reflect>Write a reflection</button>",
+          "</p>",
       );
-      $("reflect").onclick = () => {
-        $("add").click();
-        $("title").value = (a.title + " × " + b.title).slice(0, 120);
-        $("body").focus();
-      };
     }
     let canvas = $("sky"),
       drag;

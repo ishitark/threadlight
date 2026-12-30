@@ -25,9 +25,16 @@ replace_block('    async function api','    window.onunhandledrejection',r"""
     }
 """.replace('DATA',json.dumps(rows).replace('<',r'\u003c')))
 replace_block('    $("ai").onclick','    function rand()',"""    $('ai').onclick=()=>window.open('https://github.com/ishitark/threadlight','_blank','noopener');
-    $('add').onclick=()=>panel('Threadlight in action','<video controls autoplay playsinline style="width:100%" src="demo.mp4"></video><p>Sample data only. The private Sprite supports imports, voice search and saved memories.</p><a href="demo.mp4">Open full video ↗</a>');
+    $('watchDemo').onclick=()=>panel('Threadlight in action','<video controls autoplay playsinline style="width:100%" src="demo.mp4"></video><p>Sample data only. The private Sprite supports imports, voice search and saved memories.</p><a href="demo.mp4">Open full video ↗</a>');
 """)
-replace_block('    $("mic").onclick','    function rand()', '') if '$("mic").onclick' in html else None
-html=html.replace('</style>','#mic,#reflect,#draft,.plain{display:none!important}</style>').replace('＋ Add memory','▶ Watch demo').replace('Pinecone settings','View project on GitHub').replace('>Tools</button>','>GitHub ↗</button>').replace('My atlas','Sample atlas').replace('No path yet. Add a bridging note or run Memory tools.','No path in this sample. Try two other memories.')
-assert 'fetch(' not in html and 'getUserMedia' not in html
+# Remove write controls and handlers at build time, including the microphone.
+replace_block('      /><button\n        type="button"\n        id="mic"', '    </form>', '      />\n')
+replace_block('          \'<button class=plain onclick="removeNote(', '      );\n      draw();', '          "",\n')
+replace_block('    async function removeNote', '    function browse()', '')
+replace_block('        $("draft").onclick', '      };\n      renderBrief();', '')
+replace_block('      $("reflect").onclick', '    }\n    let canvas', '')
+html=html.replace('<button id=draft>Save as a note</button>', '').replace('<button class=primary id=reflect>Write a reflection</button>', '')
+html=html.replace('id="add" class="primary">＋ Add memory','id="watchDemo" class="primary">▶ Watch demo').replace('Pinecone settings','View project on GitHub').replace('>Tools</button>','>GitHub ↗</button>').replace('My atlas','Sample atlas').replace('No path yet. Add a bridging note or run Memory tools.','No path in this sample. Try two other memories.')
+assert all(x not in html for x in ['fetch(', 'getUserMedia', 'removeNote(', 'Save as a note','Write a reflection','"add"', 'id="mic"', 'api("delete"'])
+assert 'id="watchDemo"' in html and 'id="research"' in html
 Path('docs/index.html').write_text(html)

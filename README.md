@@ -6,6 +6,12 @@ Threadlight is a personal research agent for Fly.io Sprites. Ask a question, col
 
 ![Threadlight atlas](docs/preview.png)
 
+## A 30-second experiment
+
+Open **Research agent** and choose “How do graphs connect ideas across documents?” Keep the first source, Graph databases. The next pick is Knowledge graphs. Restart the experiment by selecting the same question again and skip the first source instead. Threadlight chooses Search indexes. Export the finished reading list to inspect the excerpts, skipped sources and uncovered terms.
+
+The agent uses a local Rocchio relevance-feedback model. It builds TF-IDF vectors, moves the question vector toward accepted notes and away from skipped ones, then ranks again using missing terms and neighbors in the graph. It stops after three accepted notes, six reviews or no remaining candidates. It quotes source text and does not use an LLM. Ratings stay in the current tab. The public build removes write handlers, microphone access and provider calls. The connector guide illustrates the private workflow.
+
 ## Run locally
 
  Run with Python 3.10+ using `python3 app.py` and open http://127.0.0.1:8080. No third-party Python packages are required. On a Sprite, register a private HTTP service running python3 app.py in the source directory with MG_HOST=0.0.0.0 on port 8080. Keep Sprite authentication enabled. All authorized visitors share the same database and connector access. Do not expose this service publicly.
