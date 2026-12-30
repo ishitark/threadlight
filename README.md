@@ -1,34 +1,48 @@
 # Threadlight
 
-## For Hack-mas judges
+**Ask your notes a question. Watch the agent choose evidence, change direction, and show where it stopped.**
 
-Threadlight is a personal research agent that runs on a Fly.io Sprite: ask a question, keep source excerpts and trace the connections behind an answer.
+[Try the interactive atlas](https://ishitark.github.io/threadlight/) · [Watch the earlier walkthrough](docs/demo.mp4) · [Recording script](KIRO_VIDEO.md)
 
-**How it meets the rules**
-- Runs on a Sprite as a private HTTP service (`python3 app.py`, stdlib only, SQLite).
-- Uses Sprites connectors through the gateway: GitHub (README import), Box (text import), Pinecone (embeddings) and Deepgram (voice search). Provider keys are never stored on the Sprite or in this repo.
-- Answers are drafted by a local Qwen2.5-0.5B-Instruct model on the same Sprite, with no external inference API. A word-overlap check flags drafts that are not supported by the kept excerpts.
+![Threadlight sample atlas](docs/preview.png)
 
-**Architecture**
-- `app.py`: HTTP server, SQLite notes, graph and search, summarize action.
-- `connectors.py`: Sprites gateway client for the four connectors.
-- `synthesize.mjs`: local GGUF inference through node-llama-cpp.
-- `index.html`: private app. `build_demo.py` builds the read-only public demo in `docs/`.
-- `test_engine.py`: offline tests with mocked providers.
+## Try it in a minute
 
-**Links:** [live demo](https://ishitark.github.io/threadlight/) · [demo video](docs/demo.mp4)
+1. Open **Research agent** and choose **How does gravity shape galaxies?** Select **Let the agent take over**. It reads *Galaxy formation* and *Gravitational lensing*, then stops with two cited passages. Open a numbered sentence to check the source and return to the packet.
+2. Try the graph question twice in manual mode. Keep *Graph databases* to reach *Knowledge graphs*. Skip it instead to reach *Search indexes*. The same question follows two different paths.
+3. Try a missing term such as **quasarxyz**. The agent reports the gap. Download a successful packet to inspect the original passages, decisions and stopping reason.
 
-[Explore the sample atlas](https://ishitark.github.io/threadlight/) · [Watch the walkthrough](https://github.com/ishitark/threadlight/blob/main/docs/demo.mp4)
+## What makes the decisions?
 
-Threadlight is a personal research agent for Fly.io Sprites. Ask a question, collect source excerpts and trace the connections behind an answer. The public demo uses 25 fictional example notes, local matching and no live credentials. The private app supports imports, voice search, semantic links and saved notes.
+The browser builds a TF-IDF vector for each note and updates the query with Rocchio relevance feedback. It ranks again after every decision. In automatic mode, it prioritizes missing terms after the first useful result. It checks the passage itself for new evidence, rejects near-duplicates, and can keep a linked passage when it shares at least two context terms and adds new material. It stops once two or more passages cover the terms, after three kept sources or six reviews, or when it runs out of candidates. **Stop** hands decisions back to you.
 
-![Threadlight atlas](docs/preview.png)
+The numbered overview quotes source sentences. Term coverage does not establish truth. On a private Sprite, **Draft answer on this Sprite** runs local Qwen on the kept passages. The app withholds drafts that fail checks for content overlap, new numbers or inconsistent negation. These checks can miss errors or reject valid paraphrases. **Review and save to atlas** opens an editable note. You decide whether to save. Notes with the reserved “Research · ” prefix and source Note are excluded from future research to avoid citing generated packets as independent evidence.
 
-## A 30-second experiment
+## What runs where
 
-Open **Research agent** and choose “How do graphs connect ideas across documents?” Keep the first source, Graph databases. The next pick is Knowledge graphs. To let the agent decide instead, choose **Let the agent research** (or **Watch the agent research an example**). It keeps a source when it covers question terms not yet found in the kept excerpts, or when it is linked to a kept source with a strong score, and skips it otherwise. It states a reason for each choice, pulses the star on the map, and stops by the same rules. Choose **Stop** to take over manually. A dismissible **Start here** card on first visit points to these flows. Restart the experiment by selecting the same question again and skip the first source instead. Threadlight chooses Search indexes. Export the finished reading list to inspect the excerpts, skipped sources and uncovered terms.
+| Component | Responsibility |
+| --- | --- |
+| [Public atlas](docs/index.html) | 25 illustrative notes, interactive research, citations and local downloads. No provider calls or personal data. |
+| [Private Sprite](app.py) | Python HTTP service, SQLite, connector gateway requests and local draft checks. Keep Sprite authentication enabled. |
+| [Local inference](synthesize.mjs) | Runs Qwen2.5-0.5B-Instruct on CPU. No external model API. |
+| [Connector diagnostics](connectors.py) | Checks the configured gateway integrations. |
 
-The agent uses a local Rocchio relevance-feedback model. It builds TF-IDF vectors, moves the question vector toward accepted notes and away from skipped ones, then ranks again using missing terms and neighbors in the graph. It stops after three accepted notes, six reviews or no remaining candidates. Ranking and extraction run in the browser. On a configured private Sprite, choose **Draft answer on this Sprite** to ask Qwen to synthesize only the kept excerpts. Ratings stay in the current tab. The public build removes write handlers, microphone access and provider calls. Choose **Replay a private Sprite run** to inspect recorded results. The separate GitHub test imported networkx/networkx. Deepgram Nova-3 transcribed a synthetic voice question, Box supplied a 132-byte astronomy note, and Pinecone returned a 1,024-dimensional embedding for it. Qwen ran on that text and the transcript. The replay contains no live requests or private file IDs.
+**Replay a private Sprite run** displays recorded results from separate synthetic tests. Deepgram Nova-3 transcribed a question. Box supplied a 132-byte Markdown note. Pinecone returned a 1,024-dimensional vector. Qwen drafted from the excerpt. A separate GitHub test imported the networkx/networkx README. The walkthrough predates the latest autonomous controls.
+
+## Verify the build
+
+Run these commands from the repository root. Browser tests require Node and Playwright with Chromium installed. The app itself uses Python’s standard library.
+
+```sh
+python3 -B test_engine.py
+python3 -B build_demo.py
+git diff --exit-code -- docs/index.html
+npm install --no-save --package-lock=false playwright@1.66.1
+npx playwright install chromium
+node test_agent.cjs
+```
+
+The browser suite runs offline against the standalone demo. It checks the three questions, mobile layout, citation round trips, downloaded evidence, missing terms and removal of private controls.
 
 ## Optional local inference
 
@@ -47,13 +61,13 @@ curl -fL https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwe
 export THREADLIGHT_MODEL=~/threadlight-model/qwen2.5-1.5b.gguf
 ```
 
-A larger model is slower on CPU and may hit the 45-second timeout. Drafts are checked for word overlap with the kept excerpts, and the app labels a draft as unsupported when most of its content words are missing from them. This does not verify facts.
+A larger model is slower on CPU and may hit the 45-second timeout. A failed model call leaves the original packet available.
 
 Keep synthesize.mjs beside app.py and make node available on the service PATH. The model runs on CPU, one request at a time, with a 45-second timeout. Sprite compute and storage can incur costs. There is no external inference API. Compare the draft with the original excerpts because the small model can make mistakes. The reading list remains usable without the model.
 
 ## Run locally
 
- Run with Python 3.10+ using `python3 app.py` and open http://127.0.0.1:8080. No third-party Python packages are required. On a Sprite, register a private HTTP service running python3 app.py in the source directory with MG_HOST=0.0.0.0 on port 8080. Keep Sprite authentication enabled. All authorized visitors share the same database and connector access. Do not expose this service publicly.
+Run with Python 3.10+ using `python3 app.py` and open http://127.0.0.1:8080. No third-party Python packages are required. On a Sprite, register a private HTTP service running python3 app.py in the source directory with MG_HOST=0.0.0.0 on port 8080. Keep Sprite authentication enabled. All authorized visitors share the same database and connector access. Do not expose this service publicly.
 
 ## Try it
 

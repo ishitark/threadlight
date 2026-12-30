@@ -56,8 +56,21 @@ def content_words(text):
 def grounded(answer,evidence):
     # Cheap guard for the small model: most content words must occur in the evidence.
     if answer.strip().strip('."\'').lower()=='insufficient evidence':return True
-    words=content_words(answer)
-    return bool(words) and len(words&content_words(' '.join(evidence)))/len(words)>=0.5
+    corpus = ' '.join(evidence)
+    def numbers(text):
+        return set(re.findall(r'(?<![\w.])[-+]?\d+(?:[.,]\d+)*%?',text))
+    if numbers(answer) - numbers(corpus):
+        return False
+    for sentence in re.split(r'(?<=[.!?])\s+|\n+',answer.strip()):
+        words = content_words(sentence)
+        if not words or len(words & content_words(corpus)) / len(words) < 0.6:
+            return False
+        neg = r"\b(?:not|never|none|no|without|cannot)\b|n['’]t\b"
+        if not any(bool(re.search(neg, sentence.lower())) == bool(re.search(neg, part.lower()))
+                   and len(words & content_words(part)) >= min(2, len(words))
+                   for excerpt in evidence for part in re.split(r'(?<=[.!?])\s+',excerpt)):
+            return False
+    return True
 
 def summarize(d):
     question, evidence = d['question'], d['evidence']

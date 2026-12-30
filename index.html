@@ -711,9 +711,9 @@
     function dot(t) {
       return '<i style="--c:' + colors[topics.indexOf(t)] + '"></i>';
     }
-    function item(n, sub = "") {
+    function item(n, sub = "", inspect = false) {
       return (
-        '<button class=item onclick="detail(' +
+        '<button class=item onclick="' + (inspect ? "inspectCitation" : "detail") + '(' +
         n.id +
         ')">' +
         dot(n.topic) +
@@ -1632,9 +1632,9 @@
       if (!lex(q).length)
         return toast("Add a specific subject to your question.");
       const freq = new Map(),
-        docs = notes.map((n) => {
+        docs = notes.filter(n => !(n.source === "Note" && n.title.startsWith("Research · "))).map((n) => {
           const tokens = lex(
-            n.title + " " + n.title + " " + n.body.slice(0, 16000),
+            n.title + " " + n.title + " " + n.body,
           );
           for (const t of new Set(tokens)) freq.set(t, (freq.get(t) || 0) + 1);
           return { n, tokens };
@@ -1665,6 +1665,49 @@
         auto,
       };
       stepMission();
+    }
+    // Select verbatim passages. A title match can suggest a candidate but cannot prove a claim.
+    function assessPassage(m, d, gaps) {
+      const terms = new Set(lex(d.quote));
+      const prior = new Set(m.keep.flatMap(k => lex(k.quote)));
+      const fresh = gaps.filter(t => terms.has(t));
+      const novel = [...terms].filter(t => !prior.has(t));
+      const duplicate = m.keep.some(k => {
+        const other = new Set(lex(k.quote));
+        const common = [...terms].filter(t => other.has(t)).length;
+        return common / Math.max(1, Math.min(terms.size, other.size)) >= 0.85;
+      });
+      if (duplicate) return [false, "repeats a passage already kept"];
+      if (fresh.length) return [true, "adds evidence for " + fresh.join(", ")];
+      const bridge = [...terms].filter(t => prior.has(t) && !m.base.has(t));
+      if (d.linked && bridge.length >= 2 && novel.length >= 2 && d.score >= 0.22)
+        return [true, "connects through " + bridge.slice(0, 2).join(" and ")];
+      return [false, "no new question terms or strong connection in the passage"];
+    }
+    function evidenceLines(m) {
+      const covered = new Set();
+      return m.keep.flatMap(({quote, n}, i) => {
+        const candidates = quote.split(/(?<=[.!?])\s+|\n+/).filter(s => s.trim());
+        const weight = s => [...new Set(lex(s))].reduce((v, t) =>
+          v + (m.base.has(t) ? (covered.has(t) ? 1 : 4) : 0), 0);
+        const ranked = candidates.slice().sort((a, b) => weight(b) - weight(a));
+        const best = ranked[0];
+        if (!best || !weight(best)) return [];
+        lex(best).forEach(t => covered.add(t));
+        const extra = ranked.slice(1).find(s =>
+          lex(s).some(t => m.base.has(t) && !covered.has(t)));
+        if (extra) lex(extra).forEach(t => covered.add(t));
+        const text = candidates.filter(s => s === best || s === extra).join(" … ");
+        return [{text, id: n.id, number: i + 1}];
+      });
+    }
+    function inspectCitation(id) {
+      detail(id);
+      const back = document.createElement("button");
+      back.textContent = "← Back to research packet";
+      back.id = "returnPacket";
+      back.onclick = stepMission;
+      $("content").prepend(back);
     }
     function stepMission() {
       let m = mission;
@@ -1704,8 +1747,22 @@
         })
         .filter((d) => d.valid && d.score > 0)
         .sort((a, b) => b.score - a.score);
+      // Once a useful note is found, look deliberately for missing concepts.
+      const targets = gaps.filter(t => choices.some(c => c.tokens.includes(t)));
+      if (m.auto && m.keep.length && targets.length) {
+        const coverage = c => targets.filter(t => c.tokens.includes(t)).length;
+        choices.sort((a, b) => coverage(b) - coverage(a) || b.score - a.score);
+      }
       const d = choices[0];
-      if (!d || m.keep.length >= 3 || seen.length >= 6 || m.done) {
+      const enough = m.auto && m.keep.length >= 2 && !gaps.length;
+      if (!d || enough || m.keep.length >= 3 || seen.length >= 6 || m.done) {
+        const lines = evidenceLines(m);
+        m.stopReason ||= enough ? "Two or more passages cover the question terms."
+          : m.keep.length >= 3 ? "Reached the three-source limit."
+          : seen.length >= 6 ? "Reached the six-review limit."
+          : m.done ? "You ended the review." : "No more matching sources.";
+        const brief = lines.map(l => "[" + l.number + "] " + l.text).join("\n");
+        const missing = gaps.filter(t => !m.docs.some(doc => lex(doc.n.body).includes(t)));
         m.done = true;
         panel(
           m.keep.length ? "Research packet" : "No sources selected",
@@ -1718,7 +1775,14 @@
             " kept · " +
             m.skip.length +
             " skipped</div>" +
-            m.keep.map((d) => item(d.n, d.quote)).join("") +
+            (lines.length ? "<h3>Evidence at a glance</h3>" + lines.map(l =>
+              '<button class=item onclick="inspectCitation(' + l.id + ')">[' + l.number + '] ' +
+              esc(l.text) + '</button>').join("") : "") +
+            "<p>" + esc(m.stopReason) + "</p>" +
+            (missing.length ? "<p>Not found in any note body: " + esc(missing.join(", ")) + ".</p>" : "") +
+            (gaps.length && m.keep.length ? "<button class=item id=follow>Investigate missing terms ↗</button>" : "") +
+            (m.keep.length ? "<h3>Source excerpts</h3>" : "") +
+            m.keep.map((d, i) => item({...d.n, title: "[" + (i + 1) + "] " + d.n.title}, d.quote, true)).join("") +
             (m.auto
               ? "<h3>Agent decisions</h3><ul>" +
                 m.log.map((l) => "<li>" + esc(l) + "</li>").join("") +
@@ -1734,36 +1798,15 @@
               : "<p>Try a more specific question or add relevant notes.</p>") +
             "<button class=item id=again>New question</button>",
         );
-        // Private inference
-        if ($("packet")) {
-          const box = document.createElement("div");
-          box.innerHTML = '<button id="synthesize">Draft answer on this Sprite</button><p role="status"></p>';
-          $("packet").before(box);
-          const button = box.querySelector("button"), status = box.querySelector("p");
-          button.onclick = async () => {
-            button.disabled = true;
-            status.textContent = "Reading kept excerpts with Qwen 2.5…";
-            try {
-              const answer = await api("summarize", {
-                question: m.q, evidence: m.keep.map(d => d.quote)
-              });
-              status.textContent = answer.supported
-                ? answer.answer
-                : "Unsupported draft: the model wrote words not found in your excerpts, so ignore it. " + answer.answer;
-              button.textContent = answer.supported
-                ? "AI draft · Verify against the excerpts above"
-                : "AI draft not supported by the excerpts";
-            } catch {
-              status.textContent = "Local model unavailable. Your reading list is still ready.";
-              button.disabled = false;
-            }
-          };
-        }
-        // End private inference
-        if ($("packet"))
-          $("packet").onclick = () => {
-            const text = [
-              m.q,
+        if ($("follow")) $("follow").onclick = () => {
+          agentHome();
+          $("goal").value = gaps.join(" ").slice(0, 240);
+          $("goal").focus();
+          $("goal").select();
+        };
+        const packetText = () => [
+              m.q, brief, m.stopReason,
+              ...(m.draft ? ["Local AI draft · verify against the sources", m.draft] : []),
               ...m.keep.map(
                 (d, i) =>
                   i +
@@ -1779,6 +1822,50 @@
               "Review history",
               ...m.log,
             ].join("\n\n");
+        // Private inference
+        if ($("packet")) {
+          const box = document.createElement("div");
+          box.innerHTML = '<button id="synthesize">Draft answer on this Sprite</button><p role="status"></p>';
+          $("packet").before(box);
+          const save = document.createElement("button");
+          save.textContent = "Review and save to atlas";
+          save.id = "savePacket";
+          save.onclick = () => {
+            $("add").click();
+            $("title").value = ("Research · " + m.q).slice(0, 120);
+            $("body").value = packetText();
+          };
+          $("packet").after(save);
+          const button = box.querySelector("button"), status = box.querySelector("p");
+          if (m.draft) {
+            button.disabled = true;
+            status.textContent = m.draft;
+            button.textContent = "AI draft · Verify against the excerpts above";
+          }
+          button.onclick = async () => {
+            button.disabled = true;
+            status.textContent = "Reading kept excerpts with Qwen 2.5…";
+            try {
+              const answer = await api("summarize", {
+                question: m.q, evidence: m.keep.map(d => d.quote)
+              });
+              if (answer.supported) m.draft = answer.answer;
+              status.textContent = answer.supported
+                ? answer.answer
+                : "Draft withheld because it failed the evidence check. Use the source excerpts instead.";
+              button.textContent = answer.supported
+                ? "AI draft · Verify against the excerpts above"
+                : "AI draft not supported by the excerpts";
+            } catch {
+              status.textContent = "Local model unavailable. Your reading list is still ready.";
+              button.disabled = false;
+            }
+          };
+        }
+        // End private inference
+        if ($("packet"))
+          $("packet").onclick = () => {
+            const text = packetText();
             const a = document.createElement("a");
             a.href = URL.createObjectURL(
               new Blob([text], { type: "text/plain" }),
@@ -1794,10 +1881,10 @@
         return;
       }
       const lines = d.n.body
-        .slice(0, 16000)
         .replace(/([^\n.!?])\n(?=[a-z])/g, "$1 ")
         .split(/(?<=[.!?])\s+|\n+/)
-        .filter((s) => s.trim().length > 10);
+        .flatMap(s => s.match(/[\s\S]{1,390}(?:\s|$)|[\s\S]{1,390}/g) || [])
+        .filter((s) => s.trim().length > 0);
       const rank = (s) =>
         [...new Set(lex(s))].reduce(
           (a, t) => a + (gaps.includes(t) ? 1 : 0) + (centroid.get(t) || 0),
@@ -1817,7 +1904,9 @@
           m.keep.length +
           " of 3 sources kept · " +
           choices.length +
-          " candidates</div><p>" +
+          " candidates</div>" +
+          (m.auto ? "<small>Looking for " + esc(gaps.join(" · ") || "corroborating evidence") + "</small>" : "") +
+          "<p>" +
           esc(m.q) +
           "</p>" +
           (seen.length
@@ -1840,10 +1929,10 @@
               d.score.toFixed(2) +
               ")…</div><button class=item id=stop>Stop · I’ll decide</button>"
             : "<div class=brief-actions><button id=keep class=primary>Keep source</button><button id=skip>Skip</button></div><button class=item id=auto>Let the agent take over ✦</button>") +
-          (m.keep.length
+          (m.keep.length && !m.auto
             ? "<button class=item id=finish>Finish reading list ↗</button>"
             : "") +
-          "<details><summary>How I chose this</summary><p>I compare word weights, favor uncovered terms and follow links from sources you keep. Each vote moves the search toward useful notes and away from skipped ones. I stop after three picks or six reviews. Feedback stays in this tab.</p></details>",
+          "<details><summary>How I chose this</summary><p>I compare word weights, favor uncovered terms and follow links from sources you keep. Each vote moves the search toward useful notes and away from skipped ones. I stop after two or more passages cover the terms in automatic mode, three picks, six reviews or no matches. Feedback stays in this tab.</p></details>",
       );
       if (m.auto) {
         ping(d.n.id, "think");
@@ -1853,15 +1942,7 @@
           stepMission();
         };
         autoTimer = setTimeout(() => {
-          const fresh = d.direct.filter((t) => gaps.includes(t)),
-            keep = fresh.length > 0 || (d.linked && d.score >= 0.3),
-            why = keep
-              ? fresh.length
-                ? "covers uncovered terms: " + fresh.join(", ")
-                : "linked to a kept source and scores " + d.score.toFixed(2)
-              : d.direct.length
-                ? "adds no uncovered terms and scores only " + d.score.toFixed(2)
-                : "no question terms and weak link, score " + d.score.toFixed(2);
+          const [keep, why] = assessPassage(m, d, gaps);
           m[keep ? "keep" : "skip"].push(d);
           m.log.push((keep ? "Kept " : "Skipped ") + d.n.title + " · " + why);
           const box = document.querySelector(".pick");

@@ -6,6 +6,14 @@ os.environ['MG_DB'] = str(Path(tmp.name) / 'test.db')
 import app
 
 class EngineTests(unittest.TestCase):
+    def test_draft_checks(self):
+        facts = ["Gravity draws gas into halos.", "The review lasted 12 days."]
+        for claim in ["Gravity never draws gas into halos.",
+                      "The review lasted 13 days.",
+                      "Gravity draws gas into halos. Bananas ripen quickly."]:
+            self.assertFalse(app.grounded(claim, facts))
+        self.assertTrue(app.grounded("The review lasted 12 days.", facts))
+
     def test_local_draft(self):
         with patch.object(app.subprocess, 'run') as run:
             run.return_value.stdout = '"Graphs connect notes."'
