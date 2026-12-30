@@ -340,6 +340,53 @@
         gap: 0;
       }
     }
+    .question {
+      color: #fafafa;
+      font-size: 16px;
+    }
+    .measure {
+      color: #b8aaff;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .evidence {
+      display: block;
+      text-align: left;
+      width: 100%;
+      border-left: 3px solid var(--accent);
+      line-height: 1.55;
+      margin: 10px 0;
+      padding: 13px;
+      overflow-wrap: anywhere;
+    }
+    #content .evidence small {
+      color: var(--accent);
+    }
+    .brief-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .returnLink {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      margin-bottom: 10px;
+      color: #dacfff;
+      background: #23213d;
+    }
+    mark {
+      background: #ffda92;
+      color: #24182a;
+      border-radius: 3px;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #cfbfff;
+      outline-offset: 2px;
+    }
   #mic,#reflect,#draft,.plain{display:none!important}</style>
   <header>
     <div class="row">
@@ -562,13 +609,15 @@
       // Extract actual source sentences and favor independent, complementary evidence.
       const terms = (s) =>
         new Set(
-          (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(
-            (t) =>
-              t.length > 2 &&
-              !"how what why the with from for and are does can this that into explain tell about"
-                .split(" ")
-                .includes(t),
-          ).map(t=>t.replace(/^([a-z]{5,}[^s])s$/,"$1")),
+          (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
+            .filter(
+              (t) =>
+                t.length > 2 &&
+                !"how what why the with from for and are does can this that into explain tell about"
+                  .split(" ")
+                  .includes(t),
+            )
+            .map((t) => t.replace(/^([a-z]{5,}[^s])s$/, "$1")),
         );
       const wanted = terms(q),
         covered = new Set(),
@@ -612,38 +661,112 @@
               .map((n) => item(n))
               .join(""),
         );
-      let gaps = [...wanted].filter((t) => !covered.has(t));
-      panel(
-        "Evidence brief",
-        "<p>" +
-          esc(q) +
-          "</p>" +
-          picked
+      const gaps = [...wanted].filter((t) => !covered.has(t));
+      const renderBrief = () => {
+        panel(
+          "Evidence brief",
+          '<p class="question">' +
+            esc(q) +
+            "</p>" +
+            '<div class="measure">' +
+            picked.length +
+            (picked.length === 1 ? " source · " : " sources · ") +
+            covered.size +
+            " of " +
+            wanted.size +
+            " query terms found</div>" +
+            picked
+              .map(
+                ({ n, s, hits }, i) =>
+                  '<button class="evidence" data-evidence="' +
+                  i +
+                  '" style="--accent:' +
+                  colors[topics.indexOf(n.topic)] +
+                  '">' +
+                  "<span>" +
+                  esc(s) +
+                  "</span><small>[" +
+                  (i + 1) +
+                  "] " +
+                  esc(n.title) +
+                  " ↗</small></button>",
+              )
+              .join("") +
+            (gaps.length
+              ? "<p>Not in these excerpts: " + esc(gaps.join(", ")) + "</p>"
+              : "") +
+            '<div class="brief-actions">' +
+            (picked.length > 1
+              ? '<button class="primary" id="bridge">Trace sources ↗</button>'
+              : "") +
+            '<button id="downloadBrief">Export brief</button>' +
+            "<button id=draft>Save as a note</button></div>",
+        );
+        for (const button of document.querySelectorAll("[data-evidence]")) {
+          button.onclick = () => {
+            const { n, s } = picked[Number(button.dataset.evidence)];
+            detail(n.id);
+            const article = $("content").querySelector("article");
+            const pattern = s
+              .split(/\s+/)
+              .map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+              .join("\\s+");
+            const m = n.body.match(new RegExp(pattern));
+            if (m) {
+              article.innerHTML =
+                esc(n.body.slice(0, m.index)) +
+                "<mark>" +
+                esc(m[0]) +
+                "</mark>" +
+                esc(n.body.slice(m.index + m[0].length));
+              article.querySelector("mark").scrollIntoView({ block: "center" });
+            }
+            backToBrief(renderBrief);
+          };
+        }
+        if ($("bridge"))
+          $("bridge").onclick = () => {
+            trace(picked[0].n.id);
+            $("to").value = picked[1].n.id;
+            $("find").click();
+            backToBrief(renderBrief);
+          };
+        $("downloadBrief").onclick = () => {
+          const body = [
+            q,
+            ...picked.map(
+              ({ n, s }, i) =>
+                "[" + (i + 1) + "] " + n.title + " · " + n.source + "\n" + s,
+            ),
+            gaps.length ? "Terms not in the excerpts: " + gaps.join(", ") : "",
+          ].join("\n\n");
+          const a = document.createElement("a");
+          a.download = "Threadlight-brief.txt";
+          a.href = URL.createObjectURL(
+            new Blob([body], { type: "text/plain" }),
+          );
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        };
+        $("draft").onclick = () => {
+          $("add").click();
+          $("title").value = q.slice(0, 120);
+          $("body").value = picked
             .map(
               ({ n, s }, i) =>
-                '<article style="border-left:2px solid ' +
-                colors[topics.indexOf(n.topic)] +
-                ';padding-left:13px;margin-bottom:6px">' +
-                esc(s) +
-                "</article>" +
-                item(n, "[" + (i + 1) + "] " + n.source),
+                "[" + (i + 1) + "] " + s + "\n— " + n.title + " · " + n.source,
             )
-            .join("") +
-          (gaps.length
-            ? "<p>Missing from these excerpts: " + esc(gaps.join(", ")) + "</p>"
-            : "") +
-          "<button id=draft class=primary>Save as a note</button>",
-      );
-      $("draft").onclick = () => {
-        $("add").click();
-        $("title").value = q.slice(0, 120);
-        $("body").value = picked
-          .map(
-            ({ n, s }, i) =>
-              "[" + (i + 1) + "] " + s + "\n— " + n.title + " · " + n.source,
-          )
-          .join("\n\n");
+            .join("\n\n");
+        };
       };
+      renderBrief();
+    }
+    function backToBrief(fn) {
+      const b = document.createElement("button");
+      b.textContent = "← Evidence brief";
+      b.className = "returnLink";
+      b.onclick = fn;
+      $("content").prepend(b);
     }
     async function query() {
       let q = $("q").value.trim();

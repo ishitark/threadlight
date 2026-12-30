@@ -31,3 +31,7 @@ Ask a question in the search bar, then choose Build evidence brief. The agent ra
 Run `python3 -B test_engine.py` for isolated, offline checks. Box and Deepgram use mocked responses in these tests.
 
 Rebuild the public read-only sample with `python3 build_demo.py`. It uses a new temporary database and does not access your personal atlas.
+
+### Follow the evidence
+
+Search for “memory retrieval” and build a brief. Select an excerpt to see it highlighted in its original note, then return to the brief. **Trace sources** connects the top two results in the atlas. **Export brief** saves the excerpts, source references and missing query terms as a text file. Term coverage measures word overlap, not factual confidence.
