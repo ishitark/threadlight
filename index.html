@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Threadlight · Knowledge atlas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #070914;
+      color: #f2f2ff;
+      font: 14px system-ui;
+      overflow: hidden;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #ffffff20;
+      background: #121523;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      background: #252944;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    header,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      height: 76px;
+      padding: 0 3%;
+      border-bottom: 1px solid #ffffff12;
+      background: #090b16;
+      justify-content: space-between;
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: -0.9px;
+    }
+    svg {
+      vertical-align: middle;
+    }
+    header form {
+      width: min(40%, 510px);
+      background: #121522;
+      border: 1px solid #ffffff18;
+      border-radius: 12px;
+      padding: 0 10px;
+    }
+    input {
+      min-width: 0;
+    }
+    header input {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 12px 0;
+    }
+    header button.icon {
+      background: none;
+      border: 0;
+      padding: 5px;
+      color: #afb4cc;
+    }
+    button.primary {
+      background: #c2b1ff;
+      color: #18122d;
+      font-weight: 650;
+      border: 0;
+    }
+    main {
+      position: relative;
+      height: calc(100dvh - 76px);
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    aside,
+    footer,
+    #dock,
+    #hint {
+      position: absolute;
+    }
+    aside {
+      top: 5%;
+      left: 3%;
+      pointer-events: none;
+    }
+    h1 {
+      font-size: clamp(24px, 2.3vw, 42px);
+      letter-spacing: -1.3px;
+      margin: 0 0 6px;
+      font-weight: 550;
+    }
+    small,
+    #hint,
+    p {
+      color: #a6acc4;
+      font-size: 13px;
+    }
+    #legend {
+      margin-top: 26px;
+      pointer-events: auto;
+      width: 158px;
+    }
+    #legend button,
+    .plain {
+      background: none;
+      border: 0;
+      padding: 8px 4px;
+      text-align: left;
+      color: #bec3d6;
+      width: 100%;
+    }
+    #legend button:hover,
+    .plain:hover,
+    #legend .on {
+      color: white;
+      background: #ffffff0d;
+    }
+    i {
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+      border-radius: 50%;
+      background: var(--c);
+      box-shadow: 0 0 10px var(--c);
+      margin-right: 10px;
+    }
+    em {
+      font-style: normal;
+      float: right;
+      color: #9398ad;
+      font-size: 12px;
+    }
+    footer {
+      bottom: 24px;
+      left: 3%;
+      right: 3%;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    footer div,
+    #dock {
+      display: flex;
+      gap: 3px;
+      border: 1px solid #ffffff20;
+      border-radius: 13px;
+      background: #0e1120ec;
+      padding: 4px;
+      pointer-events: auto;
+    }
+    footer button,
+    #dock button {
+      background: none;
+      border: 0;
+      color: #bfc3d7;
+      padding: 9px 13px;
+    }
+    #dock {
+      top: 5%;
+      right: 3%;
+    }
+    #dock .active {
+      background: #29293f;
+      color: #eeeaff;
+    }
+    #hint {
+      bottom: 38px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    #panel {
+      position: absolute;
+      top: 3%;
+      right: 2%;
+      max-height: 94%;
+      width: min(398px, 96%);
+      overflow: auto;
+      background: #101321fa;
+      border: 1px solid #ffffff22;
+      padding: 24px;
+      border-radius: 20px;
+      box-shadow: 0 18px 70px #0008;
+      z-index: 3;
+    }
+    #close {
+      float: right;
+      padding: 3px 10px;
+      font-size: 20px;
+    }
+    h2 {
+      font-weight: 550;
+      letter-spacing: -0.7px;
+      margin: 4px 0 20px;
+      overflow-wrap: anywhere;
+    }
+    h3 {
+      font-size: 13px;
+      color: #c9cce0;
+      margin: 23px 0 7px;
+    }
+    article {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.65;
+      color: #d2d5e7;
+      margin: 18px 0;
+    }
+    a {
+      color: #bfb2ff;
+    }
+    #content input,
+    #content textarea,
+    #content select {
+      width: 100%;
+      margin: 6px 0 14px;
+      background: #090c17;
+    }
+    textarea {
+      height: 150px;
+    }
+    #content button.item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #ffffff04;
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+    #content small {
+      display: block;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    #msg {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 20px;
+      background: #343054;
+      z-index: 8;
+      border-radius: 12px;
+    }
+    p {
+      line-height: 1.65;
+    }
+    #links {
+      margin-top: 10px;
+    }
+    @media (max-width: 760px) {
+      header {
+        height: 64px;
+        gap: 6px;
+      }
+      strong {
+        display: none;
+      }
+      header form {
+        flex: 1;
+        width: 40%;
+        gap: 4px !important;
+      }
+      header button.primary {
+        font-size: 13px;
+        padding: 11px;
+      }
+      header input {
+        font-size: 13px;
+      }
+      main {
+        height: calc(100dvh - 64px);
+      }
+      #hint {
+        display: none;
+      }
+      #legend {
+        display: flex;
+        flex-wrap: wrap;
+        width: 94vw;
+        margin-top: 8px;
+      }
+      #legend button {
+        width: auto;
+        font-size: 11px;
+        padding: 5px;
+      }
+      em {
+        display: none;
+      }
+      i {
+        margin-right: 5px;
+      }
+      #dock button,
+      footer button {
+        padding: 8px;
+      }
+      aside,
+      #dock {
+        top: 3%;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      footer {
+        bottom: 12px;
+      }
+      #dock {
+        font-size: 12px;
+      }
+    }
+    @media (max-width: 480px) {
+      footer button {
+        font-size: 12px;
+        padding: 7px 5px;
+      }
+      footer div {
+        gap: 0;
+      }
+    }
+  </style>
+  <header>
+    <div class="row">
+      <svg
+        width="38"
+        height="38"
+        viewBox="-20 -20 40 40"
+        fill="none"
+        stroke="#c3afff"
+        stroke-width="1.6"
+      >
+        <ellipse rx="19" ry="8" transform="rotate(-38)" />
+        <ellipse rx="19" ry="8" transform="rotate(38)" />
+        <path
+          fill="#ede5ff"
+          stroke="none"
+          d="M0-11Q1-1 10 0Q1 1 0 11Q-1 1-10 0Q-1-1 0-11"
+        /></svg
+      ><strong>Threadlight</strong>
+    </div>
+    <form class="row" id="search">
+      <svg
+        width="18"
+        height="18"
+        stroke="#a9aec6"
+        fill="none"
+        stroke-width="1.6"
+      >
+        <circle cx="7" cy="7" r="5.4" />
+        <path d="M11 11L16 16" /></svg
+      ><input
+        id="q"
+        placeholder="Ask or search your memories…"
+        aria-label="Search"
+        autocomplete="off"
+      /><button
+        type="button"
+        id="mic"
+        class="icon"
+        title="Voice search via Deepgram"
+        aria-label="Voice search"
+      >
+        <svg
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <rect x="6" y="1" width="6" height="10" rx="3" />
+          <path d="M3 8a6 6 0 0 0 12 0M9 14v4" />
+        </svg>
+      </button>
+    </form>
+    <button id="add" class="primary">＋ Add memory</button>
+  </header>
+  <main>
+    <canvas
+      id="sky"
+      aria-label="3D knowledge map. Use List for keyboard navigation."
+    ></canvas>
+    <aside>
+      <h1>My atlas</h1>
+      <small id="stats"></small>
+      <div id="legend"></div>
+    </aside>
+    <div id="dock">
+      <button class="active" id="map">✧ Map</button
+      ><button id="list">☰ List</button>
+    </div>
+    <div id="hint">Drag to orbit　·　Scroll to zoom　·　Select a star</div>
+    <footer>
+      <div>
+        <button id="trace" style="color: #d4c4ff">⤳ Trace path</button
+        ><button id="insight">Discover</button
+        ><button id="ai" title="Pinecone settings">Tools</button>
+      </div>
+      <div>
+        <button id="minus" aria-label="Zoom out">−</button
+        ><button id="home" title="Reset view">◎</button
+        ><button id="plus" aria-label="Zoom in">＋</button>
+      </div>
+    </footer>
+    <section id="panel" hidden>
+      <button id="close" aria-label="Close">×</button>
+      <div id="content"></div>
+    </section>
+    <div id="msg" hidden></div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      ctx = $("sky").getContext("2d"),
+      topics = ["Intelligence", "Design", "Engineering", "Science", "Learning"],
+      colors = ["#ac8aff", "#ff90c5", "#57d9fa", "#ffc278", "#62e7bc"],
+      esc = (s) =>
+        String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+    let notes = [],
+      by = {},
+      filter = "",
+      selected,
+      toastTimer,
+      angle = 0,
+      tilt = 0,
+      zoom = 1,
+      targets = [],
+      hover = null,
+      W,
+      H,
+      seed = 31;
+    function toast(s) {
+      $("msg").textContent = s;
+      $("msg").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => ($("msg").hidden = true), 4400);
+    }
+    async function api(action, data = {}) {
+      let r = await fetch("/api", {
+        method: "POST",
+        headers: { "X-MindGalaxy": "1" },
+        body: JSON.stringify({ action, ...data }),
+      });
+      let v = await r.json();
+      if (!r.ok) throw Error(v.error);
+      return v;
+    }
+    window.onunhandledrejection = (e) => toast(e.reason.message);
+    function panel(title, html) {
+      if (pathIds.length) {
+        pathIds = [];
+        draw();
+      }
+      $("panel").hidden = false;
+      $("content").innerHTML = "<h2>" + esc(title) + "</h2>" + html;
+      $("panel").scrollTop = 0;
+    }
+    function hide() {
+      pathIds = [];
+      $("panel").hidden = true;
+      selected = null;
+      draw();
+    }
+    $("map").onclick = $("close").onclick = hide;
+    function dot(t) {
+      return '<i style="--c:' + colors[topics.indexOf(t)] + '"></i>';
+    }
+    function item(n, sub = "") {
+      return (
+        '<button class=item onclick="detail(' +
+        n.id +
+        ')">' +
+        dot(n.topic) +
+        esc(n.title) +
+        "<small>" +
+        esc(
+          sub ||
+            n.topic +
+              " · " +
+              (n.source.startsWith("https")
+                ? new URL(n.source).hostname
+                : n.source),
+        ) +
+        "</small></button>"
+      );
+    }
+    function detail(id) {
+      let n = by[id];
+      selected = id;
+      panel(
+        n.title,
+        dot(n.topic) +
+          n.topic +
+          " · " +
+          (n.source.startsWith("https")
+            ? '<a target=_blank rel=noopener href="' +
+              n.source +
+              '">Open source ↗</a>'
+            : n.source) +
+          "<article>" +
+          esc(n.body) +
+          '</article><button onclick="trace(' +
+          id +
+          ')">Trace from here ↗</button><h3>Related memories</h3>' +
+          n.links
+            .map(([v, j, k]) =>
+              item(by[j], k.length ? "Shared: " + k.join(", ") : by[j].topic),
+            )
+            .join("") +
+          '<button class=plain onclick="removeNote(' +
+          id +
+          ')">Remove from galaxy</button>',
+      );
+      draw();
+    }
+    async function removeNote(id) {
+      if (
+        confirm(
+          "Permanently remove this memory from Threadlight? The original source is unchanged.",
+        )
+      ) {
+        await api("delete", { id });
+        hide();
+        await load();
+      }
+    }
+    function browse() {
+      panel(
+        filter || "All memories",
+        notes
+          .filter((n) => !filter || n.topic == filter)
+          .map((n) => item(n))
+          .join("") || "No memories yet.",
+      );
+    }
+    $("list").onclick = browse;
+    function brief(q, res) {
+      // Extract actual source sentences and favor independent, complementary evidence.
+      const terms = (s) =>
+        new Set(
+          (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(
+            (t) =>
+              t.length > 2 &&
+              !"how what why the with from for and are does can this that into explain tell about"
+                .split(" ")
+                .includes(t),
+          ).map(t=>t.replace(/^([a-z]{5,}[^s])s$/,"$1")),
+        );
+      const wanted = terms(q),
+        covered = new Set(),
+        picked = [],
+        used = new Set();
+      let candidates = res.slice(0, 12).flatMap((n) =>
+        n.body
+          .replace(/([^\n.!?])\n(?=[a-z])/g, "$1 ")
+          .split(/(?<=[.!?])\s+|\n+/)
+          .filter((s) => s.length > 15)
+          .slice(0, 180)
+          .map((s) => ({
+            n,
+            s: s.slice(0, 340),
+            hits: [...terms(s.slice(0, 340))].filter((w) => wanted.has(w)),
+          })),
+      );
+      while (picked.length < 3) {
+        const weight = (c) =>
+          c.hits.reduce((v, x) => v + (covered.has(x) ? 1 : 3), 0) +
+          Math.min(0.99, c.n.score);
+        let best = candidates
+          .filter(
+            (c) =>
+              !used.has(c.n.id) &&
+              c.hits.length &&
+              !picked.some((p) => p.s === c.s),
+          )
+          .sort((a, b) => weight(b) - weight(a))[0];
+        if (!best) break;
+        picked.push(best);
+        used.add(best.n.id);
+        best.hits.forEach((t) => covered.add(t));
+      }
+      if (!picked.length)
+        return panel(
+          "No direct evidence",
+          "<p>Try using a term from the body of a memory.</p>" +
+            res
+              .slice(0, 5)
+              .map((n) => item(n))
+              .join(""),
+        );
+      let gaps = [...wanted].filter((t) => !covered.has(t));
+      panel(
+        "Evidence brief",
+        "<p>" +
+          esc(q) +
+          "</p>" +
+          picked
+            .map(
+              ({ n, s }, i) =>
+                '<article style="border-left:2px solid ' +
+                colors[topics.indexOf(n.topic)] +
+                ';padding-left:13px;margin-bottom:6px">' +
+                esc(s) +
+                "</article>" +
+                item(n, "[" + (i + 1) + "] " + n.source),
+            )
+            .join("") +
+          (gaps.length
+            ? "<p>Missing from these excerpts: " + esc(gaps.join(", ")) + "</p>"
+            : "") +
+          "<button id=draft class=primary>Save as a note</button>",
+      );
+      $("draft").onclick = () => {
+        $("add").click();
+        $("title").value = q.slice(0, 120);
+        $("body").value = picked
+          .map(
+            ({ n, s }, i) =>
+              "[" + (i + 1) + "] " + s + "\n— " + n.title + " · " + n.source,
+          )
+          .join("\n\n");
+      };
+    }
+    async function query() {
+      let q = $("q").value.trim();
+      if (!q) return browse();
+      let res = (await api("graph", { q }))
+        .filter((n) => n.score > 0)
+        .sort((a, b) => b.score - a.score);
+      panel(
+        "Search results",
+        res.length
+          ? "<button class=primary id=brief>Build evidence brief ↗</button>" +
+              res.map((n) => item(n, n.body.slice(0, 125))).join("")
+          : "No matches. Try a shorter phrase.",
+      );
+      if (res.length) $("brief").onclick = () => brief(q, res);
+    }
+    $("search").onsubmit = (e) => {
+      e.preventDefault();
+      query();
+    };
+    $("insight").onclick = () => {
+      let pairs = notes
+        .flatMap((n) =>
+          n.links.filter((l) => by[l[1]].topic != n.topic).map((l) => [n, l]),
+        )
+        .sort((a, b) => b[1][0] - a[1][0]);
+      let seen = new Set();
+      panel(
+        "Across topics",
+        '<button class=primary onclick="daily()">Daily connection ↗</button>' +
+          pairs
+            .filter(([n, l]) => {
+              let k = [n.id, l[1]].sort().join();
+              if (seen.has(k)) return false;
+              seen.add(k);
+              return true;
+            })
+            .slice(0, 8)
+            .map(
+              ([n, l]) =>
+                "<h3>" +
+                esc(l[2].join(" · ") || "Semantic similarity") +
+                "</h3>" +
+                item(n) +
+                item(by[l[1]]),
+            )
+            .join("") || "Add memories in different topics to discover links.",
+      );
+    };
+    $("ai").onclick = () => {
+      panel(
+        "Memory tools",
+        "<p>" +
+          notes.filter((n) => n.embedded).length +
+          " of " +
+          notes.length +
+          " memories have Pinecone embeddings. Search uses local word matching. Embeddings improve related links.</p><p>Send the first 1,500 characters of up to 32 unprocessed memories to Pinecone for embedding. Provider usage may apply.</p><button class=primary id=embed>Find semantic links</button><p>Voice search sends a recording to Deepgram only after you stop recording. Imported files stay on this Sprite unless you choose to embed them.</p>",
+      );
+      $("embed").onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+          let n = await api("embed");
+          await load();
+          hide();
+          toast(n + " memories processed");
+        } finally {
+          e.target.disabled = false;
+        }
+      };
+    };
+    $("add").onclick = () => {
+      panel(
+        "Add memory",
+        "<form id=save>Source<select id=src><option>Note</option><option>Box</option><option>GitHub</option></select><div id=entry></div>Topic<select id=topic><option>Auto</option>" +
+          topics.map((t) => "<option>" + t + "</option>").join("") +
+          "</select><button class=primary>Save memory</button></form>",
+      );
+      $("src").onchange = () => {
+        $("entry").innerHTML =
+          $("src").value == "Note"
+            ? "Title<input id=title maxlength=120 required>Notes<textarea id=body required maxlength=100000></textarea>"
+            : ($("src").value == "Box"
+                ? "Box file ID (.txt or .md)"
+                : "GitHub repository (owner/repo)") +
+              "<input required id=ref><small>Imports a copy of the " +
+              ($("src").value == "Box" ? "file" : "README") +
+              ". Maximum 100,000 characters.</small>";
+      };
+      $("src").onchange();
+      $("save").onsubmit = async (e) => {
+        e.preventDefault();
+        e.submitter.disabled = true;
+        try {
+          let id = await api("add", {
+            source: $("src").value,
+            ref: $("ref")?.value,
+            title: $("title")?.value,
+            body: $("body")?.value,
+            topic: $("topic").value,
+          });
+          filter = "";
+          await load();
+          detail(id);
+        } finally {
+          e.submitter.disabled = false;
+        }
+      };
+    };
+    let rec;
+    $("mic").onclick = async () => {
+      if (rec?.state == "recording") return rec.stop();
+      if (
+        !confirm(
+          "Record up to 30 seconds and send to Deepgram for transcription? Usage may be billed.",
+        )
+      )
+        return;
+      let stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      try {
+        let r = (rec = new MediaRecorder(stream, { mimeType: "audio/webm" }));
+        r.ondataavailable = async (e) => {
+          let reader = new FileReader();
+          reader.onload = async () => {
+            $("q").value = await api("voice", {
+              audio: reader.result.split(",")[1],
+            });
+            query();
+          };
+          reader.readAsDataURL(e.data);
+        };
+        r.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          $("mic").style.color = "";
+        };
+        r.start();
+        $("mic").style.color = "#ff7799";
+        toast("Recording · Tap the mic to stop");
+        setTimeout(() => {
+          if (r.state == "recording") r.stop();
+        }, 30000);
+      } catch (e) {
+        stream.getTracks().forEach((t) => t.stop());
+        throw e;
+      }
+    };
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    }
+    let stars = Array.from({ length: 2100 }, () => [rand(), rand(), rand()]),
+      dust = Array.from({ length: 14000 }, (_, i) => {
+        let r = rand() ** 1.45,
+          a = r * 5.3 + (i % 3) * 2.094 + (rand() - 0.5) * 0.84;
+        return [
+          r * Math.cos(a),
+          r * Math.sin(a) * 0.49 + (rand() - 0.5) * 0.07,
+          rand(),
+          rand(),
+        ];
+      });
+    let hubs = [
+      [0.08, -0.63, 0.08],
+      [0.82, -0.2, -0.12],
+      [0.5, 0.51, 0.14],
+      [-0.5, 0.51, -0.04],
+      [-0.83, -0.13, 0.1],
+    ];
+    function project([x, y, z]) {
+      let u = x * Math.cos(angle) - z * Math.sin(angle),
+        a = z * Math.cos(angle) + x * Math.sin(angle),
+        v = y * Math.cos(tilt) - a * Math.sin(tilt),
+        d = y * Math.sin(tilt) + a * Math.cos(tilt),
+        k = (zoom * 3) / (3 - d),
+        s = Math.min(W * (W < 760 ? 0.42 : 0.36), H * 0.485);
+      return [
+        W * (W < 760 ? 0.5 : 0.535) + u * s * k,
+        H * (W < 760 ? 0.54 : 0.505) + v * s * k * (W < 760 ? 1.28 : 1),
+        k,
+        d,
+      ];
+    }
+    function circle(x, y, r, c) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 7);
+      ctx.fill();
+    }
+    function glow(x, y, r, c) {
+      let g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, c);
+      g.addColorStop(1, c.slice(0, 7) + "00");
+      circle(x, y, r, g);
+    }
+    function draw() {
+      if (!W) return;
+      ctx.fillStyle = "#060813";
+      ctx.fillRect(0, 0, W, H);
+      let [cx, cy] = project([0, 0, 0]),
+        s = Math.min(W, H) * 0.53 * zoom;
+      glow(cx, cy, s * 1.4, "#422c8940");
+      for (let [a, b, c] of stars) {
+        ctx.globalAlpha = 0.15 + c * 0.6;
+        ctx.fillStyle = "#cdd8ff";
+        ctx.fillRect(a * W, b * H, c * 1.45, c * 1.45);
+      }
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.34 + angle * 0.35);
+      ctx.scale(1, Math.max(0.3, Math.cos(tilt)));
+      glow(0, 0, s * 0.67, "#8650f945");
+      for (let [x, y, l, r] of dust) {
+        ctx.globalAlpha = l * 0.83 * Math.max(0, 1 - Math.abs(x));
+        ctx.fillStyle = r < 0.5 ? "#9f86ff" : "#bbbfff";
+        ctx.fillRect(x * s, y * s, 1.3 * r + 0.3, 1.3 * r + 0.3);
+      }
+      ctx.globalAlpha = 1;
+      glow(0, 0, s * 0.3, "#9968ff88");
+      glow(0, 0, s * 0.105, "#c5afffe0");
+      glow(0, 0, s * 0.042, "#fff4ff");
+      circle(0, 0, s * 0.012, "#fffaff");
+      ctx.strokeStyle = "#caccff22";
+      ctx.lineWidth = 0.7;
+      for (let r of [0.31, 0.54, 0.82, 1.08]) {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * r, s * r * 0.56, 0, 0, 7);
+        ctx.stroke();
+      }
+      ctx.restore();
+      let pts = {},
+        centers = hubs.map(project);
+      targets = [];
+      notes.forEach((n) => {
+        pts[n.id] = project(n.xyz);
+      });
+      let line = (p, b, c, w = 1) => {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.stroke();
+      };
+      let focus = hover || selected;
+      for (let n of notes) {
+        let i = topics.indexOf(n.topic),
+          p = pts[n.id],
+          c = colors[i];
+        if (filter && filter != n.topic) continue;
+        line(p, centers[i], c + "70");
+        for (let [, id] of n.links) {
+          if (filter && by[id].topic != filter) continue;
+          let hot = focus == id || focus == n.id;
+          line(
+            p,
+            pts[id],
+            c + (hot ? "dd" : by[id].topic == n.topic ? "45" : "20"),
+            hot ? 1.5 : 0.75,
+          );
+        }
+      }
+      for (let i = 1; i < pathIds.length; i++) {
+        let a = pts[pathIds[i - 1]],
+          b = pts[pathIds[i]];
+        line(a, b, "#ffc46a55", 8);
+        line(a, b, "#fff3c1", 2);
+      }
+      let occupied = Object.values(pts).map(([x, y]) => [x - 6, y - 6, 12, 12]);
+      function labelAt(x, y, t, c, bold = false) {
+        ctx.font =
+          (bold ? "600 " : "400 ") +
+          (bold ? (W < 760 ? 12 : 15) : 12) +
+          "px system-ui";
+        let w = ctx.measureText(t).width + 18,
+          h = bold ? 27 : 22;
+        x = Math.max(4, Math.min(W - w - 4, x - w / 2));
+        y -= h / 2;
+        if (
+          !bold &&
+          (y < 65 ||
+            y > H - 85 ||
+            occupied.some(
+              ([a, b, d, e]) =>
+                x < a + d && x + w > a && y < b + e && y + h > b,
+            ))
+        )
+          return;
+        ctx.fillStyle = bold ? "#0d1125ed" : "#080c19c9";
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 7);
+        ctx.fill();
+        if (bold) {
+          ctx.strokeStyle = c + "60";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.fillStyle = c;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(t, x + w / 2, y + h / 2);
+        occupied.push([x, y, w, h]);
+      }
+      centers.forEach(([x, y, k], i) => {
+        if (
+          (filter && filter != topics[i]) ||
+          !notes.some((n) => n.topic == topics[i])
+        )
+          return;
+        let c = colors[i];
+        glow(x, y, 112 * k, c + "35");
+        glow(x, y, 27 * k, c + "c0");
+        circle(x, y, 7 * k, c);
+        circle(x, y, 4 * k, "#ffffff");
+        line([x - 19 * k, y], [x + 19 * k, y], c);
+        line([x, y - 19 * k], [x, y + 19 * k], c);
+        let ty = y + 27 * k;
+        for (let delta of [28, -28, 43, -43, 58, -58]) {
+          ty = y + delta;
+          if (
+            !Object.values(pts).some(
+              ([a, b]) => Math.abs(a - x) < 60 && Math.abs(b - ty) < 20,
+            )
+          )
+            break;
+        }
+        labelAt(x, ty, topics[i], c, true);
+        targets.push({ x, y, id: topics[i] }, { x, y: ty, id: topics[i] });
+      });
+      for (let n of notes) {
+        let [x, y, k] = pts[n.id],
+          c = colors[topics.indexOf(n.topic)];
+        if (filter && filter != n.topic) continue;
+        let hot = focus == n.id || pathIds.includes(n.id);
+        glow(x, y, (hot ? 30 : 16) * k, c + "b0");
+        circle(x, y, (hot ? 7 : 4) * k, c);
+        circle(x, y, 2 * k, "white");
+        targets.push({ x, y, id: n.id });
+      }
+      pathIds.forEach((id, i) => {
+        let [x, y] = pts[id];
+        circle(x, y, 11, "#ffda92");
+        ctx.fillStyle = "#22182f";
+        ctx.font = "bold 12px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(i + 1, x, y);
+      });
+      if (W >= 760 || zoom > 1.4)
+        for (let n of notes) {
+          if ((filter && filter != n.topic) || n.id == focus) continue;
+          let [x, y] = pts[n.id];
+          labelAt(x, y - 18, n.title.slice(0, 29), "#d2d6ed");
+        }
+      if (focus === -1) labelAt(cx, cy - 32, "Daily connection", "#fff", true);
+      if (by[focus]) {
+        let [x, y] = pts[focus];
+        labelAt(x, y - 23, by[focus].title.slice(0, 32), "white", true);
+      }
+    }
+    function resize() {
+      let c = $("sky"),
+        d = Math.min(devicePixelRatio, 2);
+      W = c.clientWidth;
+      H = c.clientHeight;
+      c.width = W * d;
+      c.height = H * d;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      draw();
+    }
+    function choose(t) {
+      filter = filter == t ? "" : t;
+      selected = null;
+      hover = null;
+      legend();
+      hide();
+    }
+    function legend() {
+      $("legend").innerHTML = topics
+        .map(
+          (t, i) =>
+            '<button class="' +
+            (filter == t ? "on" : "") +
+            '" onclick="choose(\'' +
+            t +
+            "')\">" +
+            dot(t) +
+            t +
+            "<em>" +
+            notes.filter((n) => n.topic == t).length +
+            "</em></button>",
+        )
+        .join("");
+    }
+    async function load() {
+      notes = await api("graph");
+      by = {};
+      let counts = {},
+        edges = new Set();
+      for (let n of notes.slice().reverse()) {
+        by[n.id] = n;
+        let i = topics.indexOf(n.topic),
+          j = counts[i] || 0;
+        counts[i] = j + 1;
+        let a = i * 1.2566 - 1.57 + j * 2.4,
+          r = 0.2 + (j % 3) * 0.041;
+        n.xyz = hubs[i].map(
+          (v, h) =>
+            v +
+            [
+              Math.cos(a) * r,
+              Math.sin(a) * r * 0.8,
+              Math.sin(j * 4 + i) * 0.21,
+            ][h],
+        );
+        n.links.forEach((l) => edges.add([n.id, l[1]].sort().join()));
+      }
+      $("stats").textContent =
+        notes.length + " memories　·　" + edges.size + " connections";
+      legend();
+      resize();
+    }
+    let pathIds = [];
+    function trace(start) {
+      if (notes.length < 2) return toast("Add two memories to trace a path.");
+      filter = "";
+      legend();
+      hide();
+      const options = notes
+        .map(
+          (n) => '<option value="' + n.id + '">' + esc(n.title) + "</option>",
+        )
+        .join("");
+      panel(
+        "Trace a path",
+        '<p>Choose two memories to find the shortest chain of links between them.</p>From<select id="from">' +
+          options +
+          '</select>To<select id="to">' +
+          options +
+          '</select><button class="primary" id="find">Trace connections ↗</button><div id="steps"></div>',
+      );
+      $("from").value = start || notes[0].id;
+      $("to").value = (
+        notes.find((n) => n.topic != by[$("from").value].topic) ||
+        notes.find((n) => n.id != $("from").value)
+      ).id;
+      $("find").onclick = () => {
+        const a = +$("from").value,
+          b = +$("to").value,
+          prev = new Map([[a, null]]),
+          queue = [a],
+          adj = new Map(notes.map((n) => [n.id, new Map()]));
+        for (const n of notes)
+          for (const l of n.links) {
+            adj.get(n.id).set(l[1], l);
+            adj.get(l[1]).set(n.id, l);
+          }
+        for (let id of queue) {
+          if (id === b) break;
+          for (let j of adj.get(id).keys())
+            if (!prev.has(j)) {
+              prev.set(j, id);
+              queue.push(j);
+            }
+        }
+        pathIds = [];
+        if (prev.has(b) && a != b)
+          for (let id = b; id != null; id = prev.get(id)) pathIds.unshift(id);
+        draw();
+        if (!pathIds.length) {
+          $("steps").textContent =
+            a == b
+              ? "Choose two different memories."
+              : "No path yet. Add a bridging note or run Memory tools.";
+          return;
+        }
+        let text = [],
+          html =
+            "<h3>" +
+            pathIds.length +
+            " memories · " +
+            (pathIds.length - 1) +
+            " links</h3>";
+        pathIds.forEach((id, i) => {
+          let n = by[id],
+            reason = "";
+          if (i) {
+            let last = pathIds[i - 1],
+              terms = adj.get(last).get(id)[2];
+            reason = terms.length
+              ? "Shared words: " + terms.join(", ")
+              : n.topic == by[last].topic
+                ? "Shared topic: " + n.topic
+                : "Similar Pinecone embeddings";
+            html += "<small>↓ " + esc(reason) + "</small>";
+            text.push(reason);
+          }
+          text.push(n.title + " · " + n.source + "\n" + n.body.slice(0, 240));
+          html += item(n, n.body.slice(0, 145));
+        });
+        $("steps").innerHTML =
+          html + '<button id="exportPath">Save path as text ↓</button>';
+        $("exportPath").onclick = () => {
+          let a = document.createElement("a");
+          a.download = "Threadlight-path.txt";
+          a.href = URL.createObjectURL(
+            new Blob([text.join("\n\n")], { type: "text/plain" }),
+          );
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        };
+      };
+    }
+    $("trace").onclick = () => trace();
+
+    function daily() {
+      let n = notes
+        .filter((a) => a.links.length)
+        .sort((a, b) => b.links.length - a.links.length);
+      if (!n.length) return browse();
+      let a = n[Math.floor(Date.now() / 86400000) % n.length],
+        l = a.links.find((v) => by[v[1]].topic !== a.topic) || a.links[0],
+        b = by[l[1]];
+      panel(
+        "Daily connection",
+        "<p>How does “" +
+          esc(a.title) +
+          "” relate to “" +
+          esc(b.title) +
+          "”?</p>" +
+          item(a, a.body.slice(0, 220)) +
+          item(b, b.body.slice(0, 220)) +
+          "<p>" +
+          esc(
+            l[2].length
+              ? "Look for shared terms: " + l[2].join(", ")
+              : "Compare the two ideas in your own words.",
+          ) +
+          "</p><button class=primary id=reflect>Write a reflection</button>",
+      );
+      $("reflect").onclick = () => {
+        $("add").click();
+        $("title").value = (a.title + " × " + b.title).slice(0, 120);
+        $("body").focus();
+      };
+    }
+    let canvas = $("sky"),
+      drag;
+    function hit(e) {
+      if (
+        Math.hypot(
+          e.offsetX - project([0, 0, 0])[0],
+          e.offsetY - project([0, 0, 0])[1],
+        ) < 15
+      )
+        return -1;
+      return targets
+        .map((t) => ({ ...t, r: Math.hypot(t.x - e.offsetX, t.y - e.offsetY) }))
+        .sort((a, b) => a.r - b.r)
+        .find((t) => t.r < 17)?.id;
+    }
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      drag = [e.clientX, e.clientY, angle, tilt];
+    };
+    canvas.onpointermove = (e) => {
+      if (drag) {
+        angle = drag[2] + (e.clientX - drag[0]) * 0.006;
+        tilt = drag[3] - (e.clientY - drag[1]) * 0.006;
+        hover = null;
+        draw();
+      } else {
+        let id = hit(e);
+        canvas.style.cursor = id ? "pointer" : "grab";
+        if (id != hover) {
+          hover = id;
+          draw();
+        }
+      }
+    };
+    canvas.onpointerup = (e) => {
+      if (drag && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 6) {
+        let id = hit(e);
+        if (typeof id == "string") {
+          choose(id);
+          if (filter) browse();
+        } else if (id === -1) daily();
+        else if (id) detail(id);
+        else hide();
+      }
+      drag = null;
+    };
+    canvas.onpointercancel = () => (drag = null);
+    function scale(f) {
+      zoom = Math.max(0.42, Math.min(3.2, zoom * f));
+      draw();
+    }
+    canvas.onwheel = (e) => {
+      e.preventDefault();
+      scale(Math.exp(-e.deltaY * 0.001));
+    };
+    $("plus").onclick = () => scale(1.16);
+    $("minus").onclick = () => scale(0.86);
+    $("home").onclick = () => {
+      angle = tilt = 0;
+      zoom = 1;
+      choose("");
+    };
+    window.onresize = resize;
+    window.onkeydown = (e) => {
+      if (e.key == "Escape") hide();
+    };
+    load();
+  </script>
+</html>

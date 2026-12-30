@@ -1,0 +1,25 @@
+Design|Visual hierarchy|Contrast and scale guide attention. A single bright landmark makes a dense map easier to read.
+Design|Color perception|Color contrast depends on context. Pair a color with a shape or label so categories survive grayscale.
+Design|Spatial interfaces|A stable landmark preserves spatial memory when a map rotates. Keep a reset control within reach.
+Design|Motion design|Use motion to explain a change in scale. Keep the selected object under the cursor during zoom.
+Design|Progressive disclosure|Show an overview first. Reveal detail when attention shifts to a selected object.
+Science|Orbital mechanics|Gravity bends the path of a moving object. A circular orbit balances speed against gravitational acceleration.
+Science|Stellar evolution|Gravity compresses gas until fusion begins. Stellar mass determines how quickly a star burns through its fuel.
+Science|Galaxy formation|Gravity draws gas into dark matter halos. Angular momentum shapes the rotating disks where stars form.
+Science|Gravitational lensing|Mass bends light. Measuring the distortion of distant galaxies reveals a map of otherwise invisible dark matter.
+Science|Spectral analysis|Absorption lines in stellar light reveal chemical composition. A shift in wavelength can also reveal motion.
+Learning|Spaced repetition|Retrieval after a delay strengthens memory. Schedule the next review just before recall becomes difficult.
+Learning|Active recall|Close the source and explain the idea from memory. Compare your explanation with the source to find missing details.
+Learning|Memory palace|Assign each idea a familiar spatial landmark. Revisit the route in sequence to recall connected ideas.
+Learning|Interleaving|Alternate related problems during practice. Choosing the right strategy for each problem strengthens retrieval.
+Learning|Concept maps|Draw a map of connected ideas from memory. Label every connection with a short explanation.
+Engineering|Event streams|Record each change as an ordered event. Replaying the event log can restore a previous application state.
+Engineering|Caching strategies|A cache stores recent results to reduce retrieval delay. Invalidate entries when the source changes.
+Engineering|Graph databases|Store entities as nodes and links as edges. Traversing a graph can reveal a short path between distant ideas.
+Engineering|Search indexes|An inverted index maps each term to documents. Retrieval starts by finding documents containing the search terms.
+Engineering|Data pipelines|Validate every document before indexing. Save the source and a stable identifier so updates can replace stale results.
+Intelligence|Attention mechanisms|Attention weights relevant tokens using similarity between query and key vectors. The weighted values provide context.
+Intelligence|Vector embeddings|Embeddings represent meaning as vectors. Similar documents lie close together, enabling retrieval beyond exact terms.
+Intelligence|Retrieval augmented generation|Search an index for relevant documents and pass excerpts as context. Link each answer to its source for review.
+Intelligence|Semantic search|Compare query and document embeddings using cosine similarity. Combine vector retrieval with exact terms for names and identifiers.
+Intelligence|Knowledge graphs|A knowledge graph represents ideas as nodes and relationships as edges. Embeddings can suggest links between distant concepts.
