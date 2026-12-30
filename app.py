@@ -55,7 +55,7 @@ def content_words(text):
     return {w for w in re.findall(r'[a-z0-9]+',text.lower()) if len(w)>3 and w not in STOP}
 def grounded(answer,evidence):
     # Cheap guard for the small model: most content words must occur in the evidence.
-    if 'insufficient evidence' in answer.lower():return True
+    if answer.strip().strip('."\'').lower()=='insufficient evidence':return True
     words=content_words(answer)
     return bool(words) and len(words&content_words(' '.join(evidence)))/len(words)>=0.5
 

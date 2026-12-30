@@ -19,7 +19,8 @@ class EngineTests(unittest.TestCase):
     def test_unsupported_draft(self):
         ev=['Graph databases store relationships between notes.']
         for out,ok in [('"Graph databases store relationships."',True),('"Insufficient evidence"',True),
-                       ('"Bananas ripen quickly near warm windows."',False)]:
+                       ('"Bananas ripen quickly near warm windows."',False),
+                       ('"Insufficient evidence, but bananas ripen near warm windows."',False)]:
             with patch.object(app.subprocess, 'run') as run:
                 run.return_value.stdout = out
                 self.assertEqual(app.summarize(dict(question='Why?', evidence=ev))['supported'],ok)
