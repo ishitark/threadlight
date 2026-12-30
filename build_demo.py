@@ -29,7 +29,7 @@ replace_block('    $("ai").onclick','    function rand()',"""    $('ai').onclick
 """)
 # Remove write controls and handlers at build time, including the microphone.
 replace_block('      /><button\n        type="button"\n        id="mic"', '    </form>', '      />\n')
-replace_block('          \'<button class=plain onclick="removeNote(', '      );\n      draw();', '          "",\n')
+replace_block('          \'<button class=plain onclick="removeNote(', '      );\n      if (prior)', '          "",\n')
 replace_block('    async function removeNote', '    function browse()', '')
 replace_block('        $("draft").onclick', '      };\n      renderBrief();', '')
 replace_block('      $("reflect").onclick', '    }\n    let canvas', '')

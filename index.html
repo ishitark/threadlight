@@ -413,6 +413,49 @@
         font-size: 12px;
       }
     }
+    body.tracing :is(aside, #dock, #hint, footer) {
+      display: none;
+    }
+    body.tracing #sky {
+      width: calc(96% - 398px);
+    }
+    body.tracing #panel {
+      height: 94%;
+    }
+    body.tracing #close {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #202336;
+    }
+    #steps button.item::before {
+      content: attr(data-step);
+      display: inline-block;
+      color: #ffda92;
+      font-weight: 700;
+      margin-right: 10px;
+    }
+    #steps button.item:hover,
+    #steps button.item:focus-visible {
+      border-color: #ffda92;
+    }
+    @media (max-width: 850px) {
+      body.tracing #sky {
+        width: 100%;
+        height: 43%;
+      }
+      body.tracing #panel {
+        width: 96%;
+        height: 56%;
+        top: auto;
+        bottom: 1%;
+        padding: 14px 18px;
+      }
+    }
+    body.tracing #steps {padding-top:8px;scroll-margin-top:6px}
+    body.tracing #steps h3 {margin:0 40px 20px 0;color:#ffda92}
+    body.tracing #panel {scroll-padding-top:10px}
+    body.tracing canvas {cursor:default}
   </style>
   <header>
     <div class="row">
@@ -582,6 +625,7 @@
       );
     }
     function detail(id) {
+      const prior = pathIds.length ? [pathIds[0], pathIds.at(-1)] : null;
       let n = by[id];
       selected = id;
       panel(
@@ -608,6 +652,17 @@
           id +
           ')">Remove from galaxy</button>',
       );
+      if (prior) {
+        const back = document.createElement("button");
+        back.className = "returnLink";
+        back.textContent = "← Back to path";
+        back.onclick = () => {
+          trace(prior[0]);
+          $("to").value = prior[1];
+          $("find").click();
+        };
+        $("content").prepend(back);
+      }
       draw();
     }
     async function removeNote(id) {
@@ -962,6 +1017,10 @@
       [-0.83, -0.13, 0.1],
     ];
     function project([x, y, z]) {
+      if (pathIds.length) {
+        const r = Math.min(W * 0.39, H * 0.52);
+        return [W / 2 + x * r, H / 2 + y * r, 1, z];
+      }
       let u = x * Math.cos(angle) - z * Math.sin(angle),
         a = z * Math.cos(angle) + x * Math.sin(angle),
         v = y * Math.cos(tilt) - a * Math.sin(tilt),
@@ -988,6 +1047,11 @@
       circle(x, y, r, g);
     }
     function draw() {
+      const tracing = pathIds.length > 0;
+      if (document.body.classList.contains("tracing") !== tracing) {
+        document.body.classList.toggle("tracing", tracing);
+        return resize();
+      }
       if (!W) return;
       ctx.fillStyle = "#060813";
       ctx.fillRect(0, 0, W, H);
@@ -1038,6 +1102,7 @@
         ctx.stroke();
       };
       let focus = hover || selected;
+      if (tracing) ctx.globalAlpha = 0.36;
       for (let n of notes) {
         let i = topics.indexOf(n.topic),
           p = pts[n.id],
@@ -1055,6 +1120,7 @@
           );
         }
       }
+      if (tracing) ctx.globalAlpha = 1;
       for (let i = 1; i < pathIds.length; i++) {
         let a = pts[pathIds[i - 1]],
           b = pts[pathIds[i]];
@@ -1119,7 +1185,7 @@
           )
             break;
         }
-        labelAt(x, ty, topics[i], c, true);
+        if (!tracing) labelAt(x, ty, topics[i], c, true);
         targets.push({ x, y, id: topics[i] }, { x, y: ty, id: topics[i] });
       });
       for (let n of notes) {
@@ -1127,9 +1193,11 @@
           c = colors[topics.indexOf(n.topic)];
         if (filter && filter != n.topic) continue;
         let hot = focus == n.id || pathIds.includes(n.id);
+        if (tracing && !hot) ctx.globalAlpha = 0.32;
         glow(x, y, (hot ? 30 : 16) * k, c + "b0");
         circle(x, y, (hot ? 7 : 4) * k, c);
         circle(x, y, 2 * k, "white");
+        ctx.globalAlpha = 1;
         targets.push({ x, y, id: n.id });
       }
       pathIds.forEach((id, i) => {
@@ -1141,6 +1209,25 @@
         ctx.textBaseline = "middle";
         ctx.fillText(i + 1, x, y);
       });
+      if (tracing) {
+        if (W > 500)
+          for (const id of pathIds)
+            labelAt(
+              pts[id][0],
+              pts[id][1] - 25,
+              by[id].title.slice(0, 26),
+              "#ffeac1",
+            );
+        if (by[hover])
+          labelAt(
+            pts[hover][0],
+            pts[hover][1] + 26,
+            by[hover].title.slice(0, 26),
+            "#fff",
+            true,
+          );
+        return;
+      }
       if (W >= 760 || zoom > 1.4)
         for (let n of notes) {
           if ((filter && filter != n.topic) || n.id == focus) continue;
@@ -1240,6 +1327,9 @@
         notes.find((n) => n.topic != by[$("from").value].topic) ||
         notes.find((n) => n.id != $("from").value)
       ).id;
+      $("from").onchange = $("to").onchange = () => {
+        if (pathIds.length) $("find").click();
+      };
       $("find").onclick = () => {
         const a = +$("from").value,
           b = +$("to").value,
@@ -1296,6 +1386,20 @@
         });
         $("steps").innerHTML =
           html + '<button id="exportPath">Save path as text ↓</button>';
+        $("steps")
+          .querySelectorAll(".item")
+          .forEach((b, i) => {
+            b.dataset.step = i + 1;
+            b.onmouseenter = b.onfocus = () => {
+              hover = pathIds[i];
+              draw();
+            };
+            b.onmouseleave = b.onblur = () => {
+              hover = null;
+              draw();
+            };
+          });
+        $("steps").scrollIntoView({ block: "start" });
         $("exportPath").onclick = () => {
           let a = document.createElement("a");
           a.download = "Threadlight-path.txt";
@@ -1610,6 +1714,7 @@
       drag;
     function hit(e) {
       if (
+        !pathIds.length &&
         Math.hypot(
           e.offsetX - project([0, 0, 0])[0],
           e.offsetY - project([0, 0, 0])[1],
@@ -1617,11 +1722,17 @@
       )
         return -1;
       return targets
+        .filter((t) => !pathIds.length || pathIds.includes(t.id))
         .map((t) => ({ ...t, r: Math.hypot(t.x - e.offsetX, t.y - e.offsetY) }))
         .sort((a, b) => a.r - b.r)
         .find((t) => t.r < 17)?.id;
     }
     canvas.onpointerdown = (e) => {
+      if (pathIds.length) {
+        const id = hit(e);
+        if (pathIds.includes(id)) detail(id);
+        return;
+      }
       canvas.setPointerCapture(e.pointerId);
       drag = [e.clientX, e.clientY, angle, tilt];
     };
@@ -1633,7 +1744,7 @@
         draw();
       } else {
         let id = hit(e);
-        canvas.style.cursor = id ? "pointer" : "grab";
+        canvas.style.cursor = id ? "pointer" : pathIds.length ? "default" : "grab";
         if (id != hover) {
           hover = id;
           draw();
@@ -1654,6 +1765,7 @@
     };
     canvas.onpointercancel = () => (drag = null);
     function scale(f) {
+      if (pathIds.length) return;
       zoom = Math.max(0.42, Math.min(3.2, zoom * f));
       draw();
     }
