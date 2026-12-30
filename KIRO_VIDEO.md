@@ -1,5 +1,7 @@
 # Threadlight | A question worth following
 
+[Voiceover text](Threadlight-narration.txt) · [Draft subtitles](Threadlight-captions.srt). Align the subtitle timings to the final recording.
+
 ## Production prompt for Kiro
 
 Create a 75-second, 1920 × 1080, 30 fps screen-recorded walkthrough of Threadlight. Use a clean browser profile, a calm conversational narrator, captions, visible cursor, and the real UI. Start at https://ishitark.github.io/threadlight/ with the map already loaded. Keep UI labels readable. Crop out browser chrome. Use cuts between real states to shorten waits. Never animate a fake result. Export H.264 MP4 with AAC audio, a caption file, and a still of the evidence packet. Do not post or submit anything.

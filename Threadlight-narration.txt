@@ -1,0 +1,15 @@
+What if every answer in your notes came with a way to check it?
+
+I built Threadlight on a Fly.io Sprite. I’ll ask how gravity shapes galaxies and let the agent choose what to read.
+
+It finds gravity pulling gas into halos. Then it looks for what’s missing, finds a second passage, and stops when the question terms are covered.
+
+These are excerpts. I can check the source, review why each passage was kept, and take the evidence with me.
+
+My feedback changes the plan. Keep Graph databases and I get Knowledge graphs. Skip it and I get Search indexes.
+
+Here are recorded tests from my Sprite. Deepgram heard the question. Box supplied a note. Pinecone turned it into a vector with 1,024 dimensions.
+
+Qwen drafted this answer on the Sprite using the Box excerpt. I can also bring in a GitHub README for research.
+
+Try Threadlight. Ask a question, change its direction, and check the evidence yourself.
