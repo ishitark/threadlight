@@ -1006,6 +1006,7 @@
         d,
       ];
     }
+    const short = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
     function circle(x, y, r, c) {
       ctx.fillStyle = c;
       ctx.beginPath();
@@ -1199,14 +1200,14 @@
             labelAt(
               pts[id][0],
               pts[id][1] - 25,
-              by[id].title.slice(0, 26),
+              short(by[id].title, 26),
               "#ffeac1",
             );
         if (by[hover])
           labelAt(
             pts[hover][0],
             pts[hover][1] + 26,
-            by[hover].title.slice(0, 26),
+            short(by[hover].title, 26),
             "#fff",
             true,
           );
@@ -1216,7 +1217,7 @@
         for (let n of notes) {
           if ((filter && filter != n.topic) || n.id == focus) continue;
           let [x, y] = pts[n.id];
-          labelAt(x, y - 18, n.title.slice(0, 29), "#d2d6ed");
+          labelAt(x, y - 18, short(n.title, 29), "#d2d6ed");
         }
       if (focus === -1) labelAt(cx, cy - 32, "Daily connection", "#fff", true);
       if (by[focus]) {
