@@ -3,7 +3,21 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Threadlight · Knowledge atlas</title>
+  /><title>Threadlight · Personal research agent on a Fly.io Sprite</title>
+  <meta name="description" content="Threadlight is a personal research agent that runs on a Fly.io Sprite. Ask a question, let the agent choose and keep source excerpts, and trace the connections on a 3D star map." />
+  <meta name="theme-color" content="#070914" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Crect x='-20' y='-20' width='40' height='40' rx='9' fill='%23070914'/%3E%3Cg fill='none' stroke='%23c3afff' stroke-width='2'%3E%3Cellipse rx='17' ry='7' transform='rotate(-38)'/%3E%3Cellipse rx='17' ry='7' transform='rotate(38)'/%3E%3C/g%3E%3Ccircle r='3' fill='%23fff'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Threadlight" />
+  <meta property="og:title" content="Threadlight · Personal research agent on a Fly.io Sprite" />
+  <meta property="og:description" content="Ask a question, watch the agent keep or skip sources, and trace the connections on a 3D star map. Built for Fly.io Hack-mas." />
+  <meta property="og:url" content="https://ishitark.github.io/threadlight/" />
+  <meta property="og:image" content="https://ishitark.github.io/threadlight/preview.png" />
+  <meta property="og:image:alt" content="Threadlight star map of 25 example notes in five topic clusters" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Threadlight · Personal research agent on a Fly.io Sprite" />
+  <meta name="twitter:description" content="Ask a question, watch the agent keep or skip sources, and trace the connections on a 3D star map." />
+  <meta name="twitter:image" content="https://ishitark.github.io/threadlight/preview.png" />
   <style>
     * {
       box-sizing: border-box;
@@ -452,6 +466,83 @@
         padding: 14px 18px;
       }
     }
+    #tour {
+      position: absolute;
+      right: 3%;
+      top: 190px;
+      width: 262px;
+      padding: 14px;
+      border: 1px solid #a492ed66;
+      border-radius: 14px;
+      background: #14102aef;
+      z-index: 6;
+    }
+    #tour h2 {
+      margin: 0 28px 4px 0;
+      font-size: 16px;
+    }
+    #tour p {
+      margin: 0 0 8px;
+      line-height: 1.4;
+      color: #c9c3e6;
+    }
+    #tour button.item {
+      display: block;
+      width: 100%;
+      margin: 5px 0 0;
+      text-align: left;
+    }
+    #tour #tourX {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 4px 10px;
+    }
+    #panel:not([hidden]) ~ #tour,
+    body.tracing #tour {
+      display: none;
+    }
+    .pick {
+      border: 1px solid #62e7bc88;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      background: #62e7bc14;
+    }
+    .pick.skip {
+      border-color: #ff90c588;
+      background: #ff90c514;
+    }
+    .pick.think {
+      border-color: #ffda9288;
+      background: #ffda9214;
+    }
+    @media (max-width: 760px) {
+      #tour {
+        top: auto;
+        bottom: 66px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        padding: 10px 12px;
+      }
+      #tour p {
+        display: none;
+      }
+      #tour h2 {
+        font-size: 14px;
+      }
+      #tour .tourRow {
+        display: flex;
+        gap: 6px;
+      }
+      #tour button.item {
+        margin: 4px 0 0;
+        padding: 7px 8px;
+        font-size: 12px;
+        text-align: center;
+      }
+    }
     body.tracing #steps {padding-top:8px;scroll-margin-top:6px}
     body.tracing #steps h3 {margin:0 40px 20px 0;color:#ffda92}
     body.tracing #panel {scroll-padding-top:10px}
@@ -515,6 +606,7 @@
   <main>
     <canvas
       id="sky"
+      role="img"
       aria-label="3D knowledge map. Use List for keyboard navigation."
     ></canvas>
     <aside>
@@ -543,6 +635,16 @@
     <section id="panel" hidden>
       <button id="close" aria-label="Close">×</button>
       <div id="content"></div>
+    </section>
+    <section id="tour" hidden aria-label="Start here">
+      <button id="tourX" aria-label="Dismiss start here">×</button>
+      <h2>Start here</h2>
+      <p>Three quick things to try.</p>
+      <div class="tourRow">
+        <button class="item" id="tourAgent">✦ Watch the agent research</button>
+        <button class="item" id="tourTrace">⤳ Trace a path</button>
+        <button class="item" id="tourReplay">Replay a private Sprite run</button>
+      </div>
     </section>
     <div id="msg" hidden></div>
   </main>
@@ -587,6 +689,7 @@
     }
     window.onunhandledrejection = (e) => toast(e.reason.message);
     function panel(title, html) {
+      clearTimeout(autoTimer);
       if (pathIds.length) {
         pathIds = [];
         draw();
@@ -596,6 +699,9 @@
       $("panel").scrollTop = 0;
     }
     function hide() {
+      clearTimeout(autoTimer);
+      if (mission) mission.auto = false;
+      pulse = null;
       pathIds = [];
       $("panel").hidden = true;
       selected = null;
@@ -1058,7 +1164,9 @@
       let [cx, cy] = project([0, 0, 0]),
         s = Math.min(W, H) * 0.53 * zoom;
       glow(cx, cy, s * 1.4, "#422c8940");
-      for (let [a, b, c] of stars) {
+      const lite = W < 760 || calm();
+      for (let i = 0; i < stars.length; i += lite ? 3 : 1) {
+        const [a, b, c] = stars[i];
         ctx.globalAlpha = 0.15 + c * 0.6;
         ctx.fillStyle = "#cdd8ff";
         ctx.fillRect(a * W, b * H, c * 1.45, c * 1.45);
@@ -1069,7 +1177,8 @@
       ctx.rotate(-0.34 + angle * 0.35);
       ctx.scale(1, Math.max(0.3, Math.cos(tilt)));
       glow(0, 0, s * 0.67, "#8650f945");
-      for (let [x, y, l, r] of dust) {
+      for (let i = 0; i < dust.length; i += lite ? 3 : 1) {
+        const [x, y, l, r] = dust[i];
         ctx.globalAlpha = l * 0.83 * Math.max(0, 1 - Math.abs(x));
         ctx.fillStyle = r < 0.5 ? "#9f86ff" : "#bbbfff";
         ctx.fillRect(x * s, y * s, 1.3 * r + 0.3, 1.3 * r + 0.3);
@@ -1197,6 +1306,15 @@
         glow(x, y, (hot ? 30 : 16) * k, c + "b0");
         circle(x, y, (hot ? 7 : 4) * k, c);
         circle(x, y, 2 * k, "white");
+        if (pulse && pulse.id == n.id) {
+          ctx.strokeStyle =
+            pulse.kind == "keep" ? "#62e7bc" : pulse.kind == "skip" ? "#ff90c5" : "#ffda92";
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 1 - pulse.t * 0.8;
+          ctx.beginPath();
+          ctx.arc(x, y, (8 + pulse.t * 34) * k, 0, 7);
+          ctx.stroke();
+        }
         ctx.globalAlpha = 1;
         targets.push({ x, y, id: n.id });
       }
@@ -1428,7 +1546,7 @@
     function agentHome() {
       panel(
         "Research agent",
-        '<p>Give me a question. I’ll choose a source, learn from your feedback and assemble a reading list with excerpts.</p><form id="task"><label>Research question<input required maxlength=240 id="goal" placeholder="What should I investigate?"></label><button class=primary>Start research ↗</button></form><h3>Try a question</h3>' +
+        '<p>Give me a question. I’ll choose a source, learn from your feedback and assemble a reading list with excerpts.</p><form id="task"><label>Research question<input required maxlength=240 id="goal" placeholder="What should I investigate?"></label><div class=row><button class=primary>Start research ↗</button><button type=button id=auto>✦ Let the agent research</button></div><small>Manual: you keep or skip each source. Agent: it decides and explains each choice.</small></form><button class="item" id=watch>▶ Watch the agent research an example</button><h3>Try a question</h3>' +
           [
             "How do graphs connect ideas across documents?",
             "How can I practice memory retrieval?",
@@ -1448,6 +1566,11 @@
         e.preventDefault();
         startMission($("goal").value);
       };
+      $("auto").onclick = () => {
+        if ($("task").reportValidity()) startMission($("goal").value, true);
+      };
+      $("watch").onclick = () =>
+        startMission("How do graphs connect ideas across documents?", true);
       document
         .querySelectorAll(".example")
         .forEach((el) => (el.onclick = () => startMission(el.textContent)));
@@ -1484,7 +1607,27 @@
       showResult();
       $("again").onclick = agentHome;
     }
-    function startMission(q) {
+    let autoTimer, pulse;
+    const calm = () =>
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function ping(id, kind) {
+      const t0 = performance.now();
+      pulse = { id, kind, t: 0 };
+      const tick = (now) => {
+        if (!pulse || pulse.id !== id) return;
+        pulse.t = calm() ? 0.5 : Math.min(1, (now - t0) / 800);
+        draw();
+        if (pulse.t < 1 && !calm()) requestAnimationFrame(tick);
+        else setTimeout(() => {
+          if (pulse && pulse.id === id) {
+            pulse = null;
+            draw();
+          }
+        }, calm() ? 600 : 250);
+      };
+      requestAnimationFrame(tick);
+    }
+    function startMission(q, auto = false) {
       q = q.trim();
       if (!lex(q).length)
         return toast("Add a specific subject to your question.");
@@ -1519,6 +1662,7 @@
         skip: [],
         log: [],
         done: false,
+        auto,
       };
       stepMission();
     }
@@ -1554,6 +1698,8 @@
             ? "Matched " + direct.join(", ")
             : "Linked to an accepted source";
           d.valid = direct.length || linked;
+          d.direct = direct;
+          d.linked = linked;
           return d;
         })
         .filter((d) => d.valid && d.score > 0)
@@ -1573,6 +1719,11 @@
             m.skip.length +
             " skipped</div>" +
             m.keep.map((d) => item(d.n, d.quote)).join("") +
+            (m.auto
+              ? "<h3>Agent decisions</h3><ul>" +
+                m.log.map((l) => "<li>" + esc(l) + "</li>").join("") +
+                "</ul>"
+              : "") +
             (gaps.length
               ? "<p>Still missing from these excerpts: " +
                 esc(gaps.join(", ")) +
@@ -1684,12 +1835,50 @@
           " · " +
           esc(d.n.source) +
           "</p>" +
-          "<div class=brief-actions><button id=keep class=primary>Keep source</button><button id=skip>Skip</button></div>" +
+          (m.auto
+            ? "<div class='pick think' role=status aria-live=polite>✦ Agent is reading this source (score " +
+              d.score.toFixed(2) +
+              ")…</div><button class=item id=stop>Stop · I’ll decide</button>"
+            : "<div class=brief-actions><button id=keep class=primary>Keep source</button><button id=skip>Skip</button></div><button class=item id=auto>Let the agent take over ✦</button>") +
           (m.keep.length
             ? "<button class=item id=finish>Finish reading list ↗</button>"
             : "") +
           "<details><summary>How I chose this</summary><p>I compare word weights, favor uncovered terms and follow links from sources you keep. Each vote moves the search toward useful notes and away from skipped ones. I stop after three picks or six reviews. Feedback stays in this tab.</p></details>",
       );
+      if (m.auto) {
+        ping(d.n.id, "think");
+        $("stop").onclick = () => {
+          clearTimeout(autoTimer);
+          m.auto = false;
+          stepMission();
+        };
+        autoTimer = setTimeout(() => {
+          const fresh = d.direct.filter((t) => gaps.includes(t)),
+            keep = fresh.length > 0 || (d.linked && d.score >= 0.3),
+            why = keep
+              ? fresh.length
+                ? "covers uncovered terms: " + fresh.join(", ")
+                : "linked to a kept source and scores " + d.score.toFixed(2)
+              : d.direct.length
+                ? "adds no uncovered terms and scores only " + d.score.toFixed(2)
+                : "no question terms and weak link, score " + d.score.toFixed(2);
+          m[keep ? "keep" : "skip"].push(d);
+          m.log.push((keep ? "Kept " : "Skipped ") + d.n.title + " · " + why);
+          const box = document.querySelector(".pick");
+          if (box) {
+            box.className = "pick" + (keep ? "" : " skip");
+            box.textContent = (keep ? "✓ Keep: " : "✗ Skip: ") + why;
+          }
+          ping(d.n.id, keep ? "keep" : "skip");
+          autoTimer = setTimeout(stepMission, calm() ? 700 : 1500);
+        }, calm() ? 900 : 1600);
+        return;
+      }
+      if ($("auto"))
+        $("auto").onclick = () => {
+          m.auto = true;
+          stepMission();
+        };
       for (const k of ["keep", "skip"])
         $(k).onclick = () => {
           m[k].push(d);
@@ -1809,6 +1998,33 @@
     window.onkeydown = (e) => {
       if (e.key == "Escape") hide();
     };
+    {
+      let seen = false;
+      try {
+        seen = localStorage.getItem("tl-start") === "1";
+      } catch {}
+      const done = () => {
+        $("tour").hidden = true;
+        try {
+          localStorage.setItem("tl-start", "1");
+        } catch {}
+      };
+      if (!seen) $("tour").hidden = false;
+      $("tourX").onclick = done;
+      $("tourAgent").onclick = () => {
+        done();
+        agentHome();
+        $("watch").click();
+      };
+      $("tourTrace").onclick = () => {
+        done();
+        trace();
+      };
+      $("tourReplay").onclick = () => {
+        done();
+        providerTour();
+      };
+    }
     load();
   </script>
 </html>
