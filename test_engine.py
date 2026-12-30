@@ -8,13 +8,22 @@ import app
 class EngineTests(unittest.TestCase):
     def test_local_draft(self):
         with patch.object(app.subprocess, 'run') as run:
-            run.return_value.stdout = '"A draft."'
-            self.assertEqual(app.summarize(dict(question='Why?', evidence=['A note.'])), 'A draft.')
+            run.return_value.stdout = '"Graphs connect notes."'
+            self.assertEqual(app.summarize(dict(question='Why?', evidence=['Graphs connect notes.'])), dict(answer='Graphs connect notes.',supported=True))
             self.assertEqual(run.call_args.kwargs['timeout'],45)
             for bad in [[], [''] , ['x'*421], ['x']*4]:
                 with self.assertRaises(ValueError):
                     app.summarize(dict(question='Why?', evidence=bad))
             run.assert_called_once()
+
+    def test_unsupported_draft(self):
+        ev=['Graph databases store relationships between notes.']
+        for out,ok in [('"Graph databases store relationships."',True),('"Insufficient evidence"',True),
+                       ('"Bananas ripen quickly near warm windows."',False),
+                       ('"Insufficient evidence, but bananas ripen near warm windows."',False)]:
+            with patch.object(app.subprocess, 'run') as run:
+                run.return_value.stdout = out
+                self.assertEqual(app.summarize(dict(question='Why?', evidence=ev))['supported'],ok)
 
     def setUp(self):
         self.c = app.connect()

@@ -1,5 +1,23 @@
 # Threadlight
 
+## For Hack-mas judges
+
+Threadlight is a personal research agent that runs on a Fly.io Sprite: ask a question, keep source excerpts and trace the connections behind an answer.
+
+**How it meets the rules**
+- Runs on a Sprite as a private HTTP service (`python3 app.py`, stdlib only, SQLite).
+- Uses Sprites connectors through the gateway: GitHub (README import), Box (text import), Pinecone (embeddings) and Deepgram (voice search). Provider keys are never stored on the Sprite or in this repo.
+- Answers are drafted by a local Qwen2.5-0.5B-Instruct model on the same Sprite, with no external inference API. A word-overlap check flags drafts that are not supported by the kept excerpts.
+
+**Architecture**
+- `app.py`: HTTP server, SQLite notes, graph and search, summarize action.
+- `connectors.py`: Sprites gateway client for the four connectors.
+- `synthesize.mjs`: local GGUF inference through node-llama-cpp.
+- `index.html`: private app. `build_demo.py` builds the read-only public demo in `docs/`.
+- `test_engine.py`: offline tests with mocked providers.
+
+**Links:** [live demo](https://ishitark.github.io/threadlight/) · [demo video](docs/demo.mp4)
+
 [Explore the sample atlas](https://ishitark.github.io/threadlight/) · [Watch the walkthrough](https://github.com/ishitark/threadlight/blob/main/docs/demo.mp4)
 
 Threadlight is a personal research agent for Fly.io Sprites. Ask a question, collect source excerpts and trace the connections behind an answer. The public demo uses 25 fictional example notes, local matching and no live credentials. The private app supports imports, voice search, semantic links and saved notes.
@@ -21,6 +39,15 @@ mkdir -p ~/threadlight-model
 (cd ~/threadlight-model && npm install node-llama-cpp@3.22.5 && node --input-type=module -e 'import {getLlama} from "node-llama-cpp"; await getLlama({gpu:false})')
 curl -fL https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf -o ~/threadlight-model/model.gguf
 ```
+
+To use a larger model, download another GGUF and set `THREADLIGHT_MODEL` to its path for the app process. The default stays `~/threadlight-model/model.gguf`. For example, Qwen2.5-1.5B-Instruct:
+
+```sh
+curl -fL https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf -o ~/threadlight-model/qwen2.5-1.5b.gguf
+export THREADLIGHT_MODEL=~/threadlight-model/qwen2.5-1.5b.gguf
+```
+
+A larger model is slower on CPU and may hit the 45-second timeout. Drafts are checked for word overlap with the kept excerpts, and the app labels a draft as unsupported when most of its content words are missing from them. This does not verify facts.
 
 Keep synthesize.mjs beside app.py and make node available on the service PATH. The model runs on CPU, one request at a time, with a 45-second timeout. Sprite compute and storage can incur costs. There is no external inference API. Compare the draft with the original excerpts because the small model can make mistakes. The reading list remains usable without the model.
 

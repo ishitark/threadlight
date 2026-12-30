@@ -1596,8 +1596,12 @@
               const answer = await api("summarize", {
                 question: m.q, evidence: m.keep.map(d => d.quote)
               });
-              status.textContent = answer;
-              button.textContent = "AI draft · Verify against the excerpts above";
+              status.textContent = answer.supported
+                ? answer.answer
+                : "Unsupported draft: the model wrote words not found in your excerpts, so ignore it. " + answer.answer;
+              button.textContent = answer.supported
+                ? "AI draft · Verify against the excerpts above"
+                : "AI draft not supported by the excerpts";
             } catch {
               status.textContent = "Local model unavailable. Your reading list is still ready.";
               button.disabled = false;
