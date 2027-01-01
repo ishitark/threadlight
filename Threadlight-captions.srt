@@ -1,82 +1,87 @@
 1
-00:00:00,000 --> 00:00:06,000
-What if every answer in your notes came with a
-way to check it?
+00:00:00,320 --> 00:00:03,960
+Engineering says checkout takes 210 milliseconds.
 
 2
-00:00:06,000 --> 00:00:09,000
-I built Threadlight on a Fly.io Sprite.
+00:00:04,080 --> 00:00:06,320
+QA says 320.
 
 3
-00:00:09,000 --> 00:00:15,000
-I’ll ask how gravity shapes galaxies and let
-the agent choose what to read.
+00:00:06,480 --> 00:00:08,120
+Would you ship?
 
 4
-00:00:15,000 --> 00:00:18,080
-It finds gravity pulling gas into halos.
+00:00:08,480 --> 00:00:10,960
+I built Threadlight, a personal research agent
 
 5
-00:00:18,080 --> 00:00:26,000
-Then it looks for what’s missing, finds a
-second passage, and stops when the question
-terms are covered.
+00:00:10,960 --> 00:00:13,560
+that runs on a Fly.io Sprite.
 
 6
-00:00:26,000 --> 00:00:27,500
-These are excerpts.
+00:00:13,880 --> 00:00:15,440
+Here’s a real import.
 
 7
-00:00:27,500 --> 00:00:36,000
-I can check the source, review why each
-passage was kept, and take the evidence with
-me.
+00:00:15,440 --> 00:00:19,640
+The GitHub connector brought in three files from the same revision.
 
 8
-00:00:36,000 --> 00:00:38,750
-My feedback changes the plan.
+00:00:19,960 --> 00:00:24,080
+You can check every file against the original, right here.
 
 9
-00:00:38,750 --> 00:00:43,150
-Keep Graph databases and I get Knowledge
-graphs.
+00:00:24,360 --> 00:00:26,120
+Open the investigation.
 
 10
-00:00:43,150 --> 00:00:47,000
-Skip it and I get Search indexes.
+00:00:26,120 --> 00:00:29,600
+That red line connects two reports that disagree.
 
 11
-00:00:47,000 --> 00:00:50,208
-Here are recorded tests from my Sprite.
+00:00:30,000 --> 00:00:31,960
+The limit is 250.
 
 12
-00:00:50,208 --> 00:00:52,042
-Deepgram heard the question.
+00:00:32,000 --> 00:00:34,760
+QA is 70 milliseconds over.
 
 13
-00:00:52,042 --> 00:00:53,875
-Box supplied a note.
+00:00:35,000 --> 00:00:37,000
+I’d hold the release.
 
 14
-00:00:53,875 --> 00:00:58,000
-Pinecone turned it into a vector with 1,024
-dimensions.
+00:00:37,480 --> 00:00:39,520
+On my private Sprite,
 
 15
-00:00:58,000 --> 00:01:03,238
-Qwen drafted this answer on the Sprite using
-the Box excerpt.
+00:00:39,520 --> 00:00:42,360
+I can also watch a Box folder for changes.
 
 16
-00:01:03,238 --> 00:01:08,000
-I can also bring in a GitHub README for
-research.
+00:00:42,600 --> 00:00:45,680
+In this simulation, the agent drafts a report with citations,
 
 17
-00:01:08,000 --> 00:01:09,077
-Try Threadlight.
+00:00:45,680 --> 00:00:48,040
+then waits for my approval.
 
 18
-00:01:09,077 --> 00:01:15,000
-Ask a question, change its direction, and
-check the evidence yourself.
+00:00:48,480 --> 00:00:50,280
+Now the retest is in.
+
+19
+00:00:50,280 --> 00:00:52,360
+Both teams get 210.
+
+20
+00:00:52,360 --> 00:00:54,640
+All three checks pass.
+
+21
+00:00:54,920 --> 00:00:56,360
+That’s Threadlight.
+
+22
+00:00:56,360 --> 00:00:59,160
+Follow the evidence, all the way to a decision.

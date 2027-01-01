@@ -1,6 +1,7 @@
+> Archived concept. [Watch the finished release investigation](https://ishitark.github.io/threadlight/demo.mp4) or [read the transcript](Threadlight-narration.txt).
+
 # Threadlight | A question worth following
 
-[Voiceover text](Threadlight-narration.txt) · [Draft subtitles](Threadlight-captions.srt). Align the subtitle timings to the final recording.
 
 ## Production prompt for Kiro
 

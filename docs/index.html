@@ -1873,7 +1873,20 @@ aside nav #research.navActive {
       );
     };
     $('ai').onclick=()=>window.open('https://github.com/ishitark/threadlight','_blank','noopener');
-    $('watchDemo').onclick=()=>panel('Threadlight in action','<video controls autoplay playsinline style="width:100%" src="demo.mp4"></video><p>Sample data only. The private Sprite supports imports, voice search and saved memories.</p><a href="demo.mp4">Open full video ↗</a>');
+    $("watchDemo").onclick=()=>{
+      const dialog=document.createElement("dialog");
+      dialog.setAttribute("aria-label","Threadlight demo");
+      dialog.style.cssText="width:min(1080px,95vw);max-width:95vw;max-height:95dvh;background:#101322;color:white;border:1px solid #474564;border-radius:14px;padding:14px";
+      dialog.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><strong>Would you ship? · 60 seconds</strong><button id="filmClose">Close ×</button></div>
+        <video controls playsinline preload="metadata" poster="demo-cover.jpg" style="display:block;width:100%;max-height:68dvh;aspect-ratio:16/9;background:black" src="demo.mp4"></video>
+        <p>Recorded GitHub import · Simulated Box gateway · <a href="demo.mp4" target="_blank" rel="noopener">Open full video ↗</a></p>`;
+      document.body.append(dialog);
+      const video=dialog.querySelector("video");
+      dialog.onclose=()=>{video.pause();dialog.remove()};
+      dialog.querySelector("button").onclick=()=>dialog.close();
+      dialog.showModal();
+      video.play().catch(()=>{});
+    };
     function rand() {
       seed = (seed * 16807) % 2147483647;
       return seed / 2147483647;
