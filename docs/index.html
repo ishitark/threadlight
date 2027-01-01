@@ -470,6 +470,8 @@
       position: absolute;
       right: 3%;
       top: 190px;
+      max-height: calc(100% - 206px);
+      overflow: auto;
       width: 262px;
       padding: 14px;
       border: 1px solid #a492ed66;
@@ -622,9 +624,10 @@
     <section id="tour" hidden aria-label="Start here">
       <button id="tourX" aria-label="Dismiss start here">×</button>
       <h2>Start here</h2>
-      <p>Three quick things to try.</p>
+      <p>Try a research question or check a release.</p>
       <div class="tourRow">
         <button class="item" id="tourAgent">✦ Watch the agent research</button>
+        <button class="item" id="tourGate">Compare two release reports</button>
         <button class="item" id="tourTrace">⤳ Trace a path</button>
         <button class="item" id="tourReplay">Replay a private Sprite run</button>
       </div>
@@ -1410,10 +1413,114 @@
         )
         .map((t) => t.replace(/^gravitational$/, "gravity").replace(/^([a-z]{3,})ies$/, "$1y").replace(/^([a-z]{4,}[^s])s$/, "$1"));
     let mission;
+    // Evaluate explicit targets only. Never execute text from a report.
+    function checkLaunch([rules, ...reports]) {
+      const parsed = [rules, ...reports].map((text, i) => {
+        const fields = new Map();
+        text.split(/\r?\n/).forEach((line, j) => {
+          if (!line.trim()) return;
+          const match = line.match(/^\s*([^:<>=]{1,80}?)\s*(<=|>=|:|=)\s*(-?\d+(?:\.\d+)?)\s*([a-zA-Z%/$]*)\s*$/);
+          const fail = reason => { throw Error(["Targets","Report A","Report B"][i] + ", line " + (j+1) + " · " + reason); };
+          if (!match || !match[1].trim() || !Number.isFinite(Number(match[3])) ||
+              match[3].replace(/[^0-9]/g,"").length > 14 ||
+              (i === 0) !== ["<=",">="].includes(match[2]))
+            fail(i ? "Use Metric: 120 ms" : "Use Metric <= 150 ms or Metric >= 90%");
+          const name = match[1].trim(), key = name.toLowerCase().replace(/\s+/g," ");
+          if (fields.has(key)) fail("Duplicate metric " + name);
+          fields.set(key,{name,op:match[2],value:Number(match[3]),unit:match[4],line:line.trim(),row:j+1});
+        });
+        return fields;
+      });
+      if (!parsed[0].size) throw Error("Enter at least one target.");
+      const checks = Array.from(parsed[0], ([key,target]) => {
+        const values = parsed.slice(1).map(fields => fields.get(key));
+        const missing = values.flatMap((v,i) => v ? [] : [i ? "B":"A"]);
+        const mismatch = values.some(v => v && v.unit !== target.unit);
+        const failed = values.some(v => v && v.unit === target.unit &&
+          (target.op === "<=" ? v.value > target.value : v.value < target.value));
+        const conflict = !missing.length && !mismatch && values[0].value !== values[1].value;
+        const reasons = [];
+        if (failed) reasons.push("Outside target");
+        if (mismatch) reasons.push("Units differ");
+        if (conflict) reasons.push("Reports disagree");
+        if (missing.length) reasons.push("Missing from " + missing.join(" and "));
+        const action = mismatch ? "Recheck both reports in the target unit." :
+          conflict ? "Repeat the measurement on the same build and time window." :
+          missing.length ? "Get the missing measurement before deciding." :
+          failed ? "Fix the failed check and measure again." : "Both reports agree and meet the target.";
+        return {target,values,reasons,action,failed};
+      });
+      const ignored = parsed.slice(1).flatMap((fields,i) =>
+        Array.from(fields,([k,v]) => parsed[0].has(k) ? null : (i ? "B" : "A")+" · "+v.line).filter(Boolean));
+      return {checks,ignored};
+    }
+    const launchExample = [
+      "Checkout p95 <= 250 ms\nPayment success >= 99.5%\nOpen blockers <= 0",
+      "Checkout p95: 210 ms\nPayment success: 99.8%\nOpen blockers: 0",
+      "Checkout p95: 320 ms\nOpen blockers: 0"
+    ];
+    function launchEditor(input = launchExample, history = []) {
+      panel("Can we ship?", '<p>Compare two reports from the same release. Edit the synthetic example or use your own figures. Everything stays in this tab.</p>' +
+        '<form id=gateForm autocomplete=off>' +
+        ["Targets","Report A","Report B"].map((label,i) =>
+          '<label>'+label+'<textarea style="height:86px;font:13px/1.5 monospace" spellcheck=false maxlength=4000 id=gate'+i+'></textarea></label>' +
+          (i ? '<select aria-label="Load report '+(i===1?'A':'B')+' from atlas" id=import'+i+'><option value="">Load a structured note…</option>' +
+          notes.filter(n=>/[:=]\s*-?\d/.test(n.body) && n.body.length<=4000).map(n=>'<option value="'+n.id+'">'+esc(n.title)+'</option>').join("")+'</select>' : "")
+        ).join("") +
+        '<small>One metric per line. Use ≤ or ≥ as &lt;= or &gt;= in targets, and a colon in reports. Units must match exactly.</small><p role=alert id=gateError></p><button class=primary>Check release →</button></form><button class=item id=restore>Reset example</button>');
+      input.forEach((v,i)=>$("gate"+i).value=v);
+      for (const i of [1,2]) $("import"+i).onchange = e => {
+        if (e.target.value) $("gate"+i).value=by[e.target.value].body;
+      };
+      $("restore").onclick=()=>launchEditor();
+      $("gateForm").onsubmit=e=>{
+        e.preventDefault();
+        const data=input.map((_,i)=>$("gate"+i).value);
+        try { launchReport(data,history); }
+        catch(error) { $("gateError").textContent=error.message; }
+      };
+    }
+    function launchReport(data, history = []) {
+      const {checks,ignored}=checkLaunch(data);
+      const issues=checks.filter(c=>c.reasons.length);
+      const outcome=checks.some(c=>c.failed) ? "Hold release" : issues.length ? "Verify first" : "Targets met";
+      const summary=outcome+" · "+(checks.length-issues.length)+" of "+checks.length+" checks clear";
+      const entries=checks.map(c=>{
+        const label=c.reasons.join(" · ") || "Pass";
+        const evidence=c.values.map((v,i)=>(i?"B":"A")+(v?" · line "+v.row+" · "+v.line:" · no measurement"));
+        return [c.target.line,label,...evidence,c.action];
+      });
+      const last=history.at(-1);
+      const changes=last ? entries.flatMap(([name,status])=>{
+        const previous=last.entries.find(row=>row[0]===name);
+        return previous && previous[1]!==status ? [name+" · "+previous[1]+" → "+status] : [];
+      }) : [];
+      const runs=[...history,{summary,data,entries}];
+      const color=issues.length?"#ffd18c":"#83e4c0";
+      panel(outcome,'<div class=measure style="color:'+color+'">RUN '+runs.length+' · '+(checks.length-issues.length)+' / '+checks.length+' CLEAR</div>'+
+        (history.length?'<p>Previously · '+esc(history.at(-1).summary)+'</p>':'')+
+        (changes.length?'<details open><summary>What changed</summary>'+changes.map(x=>'<small>'+esc(x)+'</small>').join("")+'</details>':'')+
+        '<p>'+(issues.length?'Resolve the flagged measurements before relying on these reports.':'Both reports agree on the listed targets. Verify the measurements before release.')+'</p>'+
+        '<button class=primary id=revise>Edit and recheck</button> <button id=exportGate>Export audit</button>'+
+        entries.map(([title,label,a,b,action],i)=>'<section style="margin:14px 0;padding:12px;background:#ffffff06;border-left:3px solid '+(checks[i].reasons.length?color:"#83e4c0")+'"><strong>'+esc(title)+'</strong><small style="color:'+(checks[i].reasons.length?color:"#83e4c0")+'">'+esc(label)+'</small><small>'+esc(a)+'<br>'+esc(b)+'</small><small>'+esc(action)+'</small></section>').join("")+
+        (ignored.length?'<p>No target for '+esc(ignored.join(" · "))+'</p>':'')+
+        '<small>Deterministic checks on supplied text. No deployment, external requests or independent verification.</small><button class=item id=backAgent>← Research agent</button>');
+      $("revise").onclick=()=>launchEditor(data,runs);
+      $("backAgent").onclick=agentHome;
+      $("exportGate").onclick=()=>{
+        const report=["Threadlight · release review",summary,...changes,...entries.map(row=>row.join("\n")),
+          ...ignored.map(x=>"Unscored: "+x),...runs.map(({summary,data},i)=>
+          "Run "+(i+1)+" · "+summary+"\nTargets\n"+data[0]+"\nReport A\n"+data[1]+"\nReport B\n"+data[2])].join("\n\n");
+        const a=document.createElement("a");
+        a.href=URL.createObjectURL(new Blob([report],{type:"text/plain"}));
+        a.download="Threadlight-release-review.txt";a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      };
+    }
     function agentHome() {
       panel(
         "Research agent",
-        '<p>Give me a question. I’ll choose a source, learn from your feedback and assemble a reading list with excerpts.</p><form id="task"><label>Research question<input required maxlength=240 id="goal" placeholder="What should I investigate?"></label><div class=row><button class=primary>Start research ↗</button><button type=button id=auto>✦ Let the agent research</button></div><small>Manual: you keep or skip each source. Agent: it decides and explains each choice.</small></form><button class="item" id=watch>▶ Watch the agent research an example</button><h3>Try a question</h3>' +
+        '<button class=item id=launchCheck>Can we ship? · Check two reports ↗</button><p>Give me a question. I’ll choose a source, learn from your feedback and assemble a reading list with excerpts.</p><form id="task"><label>Research question<input required maxlength=240 id="goal" placeholder="What should I investigate?"></label><div class=row><button class=primary>Start research ↗</button><button type=button id=auto>✦ Let the agent research</button></div><small>Manual: you keep or skip each source. Agent: it decides and explains each choice.</small></form><button class="item" id=watch>▶ Watch the agent research an example</button><h3>Try a question</h3>' +
           [
             "How do graphs connect ideas across documents?",
             "How can I practice memory retrieval?",
@@ -1428,6 +1535,7 @@
               "</button>"
             : ""),
       );
+      $("launchCheck").onclick=()=>launchEditor();
       $("goal").value = $("q").value.trim().slice(0, 240);
       $("task").onsubmit = (e) => {
         e.preventDefault();
@@ -1534,6 +1642,30 @@
       stepMission();
     }
     // Select verbatim passages. A title match can suggest a candidate but cannot prove a claim.
+    // Match explicit, line-oriented measurements only. Different dates may explain a change.
+    function measurements(body) {
+      const rows = [];
+      body.split(/\r?\n/).forEach((line,i) => {
+        const m = line.match(/^\s*([^:<>=]{1,80}?)\s*[:=]\s*(-?\d+(?:\.\d+)?)\s*([a-zA-Z%/$]*)\s*$/);
+        if (m && m[1].trim()) rows.push({key:m[1].trim().toLowerCase().replace(/\s+/g," "),
+          value:m[2],unit:m[3],line:line.trim(),row:i+1});
+      });
+      return rows;
+    }
+    function auditEvidence(m) {
+      const claims = new Map(), findings = [];
+      for (const d of m.keep) for (const v of measurements(d.quote))
+        if (!claims.has(v.key)) claims.set(v.key,{...v,n:d.n});
+      if (!claims.size) return findings;
+      for (const d of m.docs) for (const v of measurements(d.n.body)) {
+        const first = claims.get(v.key);
+        if (!first || first.n.id === d.n.id ||
+            (first.unit === v.unit && Number(first.value) === Number(v.value) && first.value.replace(/[^0-9]/g,"").length <= 14 && v.value.replace(/[^0-9]/g,"").length <= 14)) continue;
+        findings.push({first,other:{...v,n:d.n},
+          message:first.n.title+" — "+first.line+" / "+d.n.title+" (line "+v.row+") — "+v.line});
+      }
+      return findings;
+    }
     function assessPassage(m, d, gaps) {
       const terms = new Set(lex(d.quote));
       const prior = new Set(m.keep.flatMap(k => lex(k.quote)));
@@ -1629,6 +1761,7 @@
           : seen.length >= 6 ? "Reached the six-review limit."
           : m.done ? "You ended the review." : "No more matching sources.";
         const brief = lines.map(l => "[" + l.number + "] " + l.text).join("\n");
+        const disputes = auditEvidence(m);
         const missing = gaps.filter(t => !m.docs.some(doc => lex(doc.n.body).includes(t)));
         m.done = true;
         panel(
@@ -1642,6 +1775,9 @@
             " kept · " +
             m.skip.length +
             " skipped</div>" +
+            (disputes.length ? '<section id="disputes"><h3 style="color:#ffd18c">Verify before drafting</h3><p>Other notes give different readings. Check dates and units before drawing a conclusion.</p>' +
+              disputes.slice(0,5).map(f=>'<button class=item onclick="inspectCitation('+f.other.n.id+')">'+esc(f.message)+'</button>').join("") +
+              '<small>'+disputes.length+(disputes.length===1?' difference':' differences')+' · Full list in the export</small><button class=item id=compareReadings>Compare the first pair against a target →</button></section>' : "") +
             (lines.length ? "<h3>Evidence at a glance</h3>" + lines.map(l =>
               '<button class=item onclick="inspectCitation(' + l.id + ')">[' + l.number + '] ' +
               esc(l.text) + '</button>').join("") : "") +
@@ -1671,8 +1807,14 @@
           $("goal").focus();
           $("goal").select();
         };
+        if ($("compareReadings")) $("compareReadings").onclick = () => {
+          const {first,other}=disputes[0];
+          launchEditor([first.key+" <= ",first.line,other.line]);
+          $("gate0").focus();
+        };
         const packetText = () => [
               m.q, brief, m.stopReason,
+              ...disputes.map(f=>"Verify before drafting · "+f.message),
               ...(m.draft ? ["Local AI draft · verify against the sources", m.draft] : []),
               ...m.keep.map(
                 (d, i) =>
@@ -1919,6 +2061,7 @@
         agentHome();
         $("watch").click();
       };
+      $("tourGate").onclick = () => { done(); launchEditor(); };
       $("tourTrace").onclick = () => {
         done();
         trace();

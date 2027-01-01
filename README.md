@@ -6,6 +6,24 @@
 
 ![Threadlight sample atlas](docs/preview.png)
 
+## Can we ship?
+
+Open **Research agent → Can we ship?** and click **Check release**. The synthetic checkout example has two problems. One report measures 320 ms against a 250 ms limit. It also omits the payment success rate. Threadlight points to the original lines and recommends a hold.
+
+Try a simulated rerun. Select **Edit and recheck** and replace Report B with the following sample measurements.
+
+```text
+Checkout p95: 210 ms
+Payment success: 99.8%
+Open blockers: 0
+```
+
+The decision changes to **Targets met**. Inspect what changed and export both runs. The comparison runs in your browser and accepts your own structured reports. Each target takes one numeric threshold with `<=` or `>=`. Use matching units and one measurement per line. The check cannot establish whether measurements are genuine or comparable. It never deploys a release.
+
+On a private Sprite, research a measurement such as **Latency** across notes containing `Latency: 210 ms` and `Latency: 320 ms`. Before offering a draft, the agent checks kept readings against other research notes, including skipped sources. A mismatch pauses drafting and links to the conflicting note. Choose **Compare the first pair against a target** to investigate. This checks explicit numeric fields, not arbitrary prose. The exported file includes the original inputs. Treat private exports accordingly.
+
+The release review was inspired by the reproducibility and document-review themes of [ZeroTrust ReproLab](https://community.fly.io/t/zerotrust-reprolab-a-personal-research-airlock-hack-mas/29476) and [VaultSprite](https://github.com/NGrey9/vaultsprite-hackmas). The implementation is original.
+
 ## Try it in a minute
 
 1. Open **Research agent** and choose **How does gravity shape galaxies?** Select **Let the agent take over**. It reads *Galaxy formation* and *Gravitational lensing*, then stops with two cited passages. Open a numbered sentence to check the source and return to the packet.
@@ -40,6 +58,7 @@ git diff --exit-code -- docs/index.html
 npm install --no-save --package-lock=false playwright@1.66.1
 npx playwright install chromium
 node test_agent.cjs
+node test_release.cjs
 ```
 
 The browser suite runs offline against the standalone demo. It checks the three questions, mobile layout, citation round trips, downloaded evidence, missing terms and removal of private controls.
