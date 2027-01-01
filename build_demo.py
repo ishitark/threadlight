@@ -7,7 +7,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with app.connect() as c:
         rows=app.graph(c,'')
     assert len(rows)==25 and all(n['source']=='Example' for n in rows)
-html=Path('index.html').read_text()
+html=Path('index.html').read_text().replace('const browserModelEnabled = false;', 'const browserModelEnabled = true;')
 def replace_block(start,end,replacement,drop_end=False):
     global html
     i=html.index(start)

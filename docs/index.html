@@ -835,6 +835,12 @@
   }
 }
 </style>
+<style>#lab .topline{position:sticky;top:0;z-index:3}
+#lab .semanticResults{padding:12px;border:1px solid #7964c3;border-radius:14px;margin-bottom:16px;background:linear-gradient(130deg,#211d3d,#121627)}
+#lab .semanticResults .hit{background:#0e1224}
+#lab .semanticResults .hit:first-of-type{border-color:#9884e8}
+#lab .semanticResults summary{font-size:12px}
+#lab .bestMatch rect{stroke:#d5b9ff;stroke-width:3px;filter:drop-shadow(0 0 7px #ad80ed88)}</style>
 <dialog id="lab" aria-label="Document investigation"></dialog>
   <script>
     const $ = (id) => document.getElementById(id),
@@ -1723,7 +1729,289 @@
       previousCase = null,
       caseFocus = 0,
       recognition = null;
+    let monitor = null,
+      semanticWorker = null,
+      semanticTrace = [];
+    function stopMonitoring() {
+      if (monitor) clearInterval(monitor.timer);
+      monitor = null;
+    }
+    function resetModel() {
+      semanticWorker?.terminate();
+      semanticWorker = null;
+    }
+    function monitorControls() {
+      const bar = $("watchStatus");
+      if (!bar || !monitor) return;
+      bar.innerHTML =
+        '<div class="card" role="status"><span class="flag" style="color:#77e6cb">Watching ' +
+        monitor.handles.length +
+        ' selected files</span><small id="watchNote"></small><button id="stopMonitoring">Stop watching</button></div>';
+      $("watchNote").textContent = monitor.note;
+      if (browserModelEnabled) {
+        const pin = document.createElement("button");
+        pin.id = "pinQuestion";
+        pin.textContent = monitor.query ? "Unpin question" : "Pin question · rerun AI on edits";
+        pin.onclick = () => {
+          if (monitor.query) {
+            monitor.query = "";
+          } else {
+            const question = $("askCase").value.trim();
+            if (!question) {
+              $("askCase").focus();
+              $("askCase").placeholder = "Enter a question here, then pin it";
+              return;
+            }
+            monitor.query = question;
+            modelSearch();
+          }
+          monitorControls();
+        };
+        bar.firstElementChild.append(pin);
+        if (monitor.query) {
+          const tag = document.createElement("small");
+          tag.textContent = "Tracking · " + monitor.query;
+          bar.firstElementChild.append(tag);
+          $("askCase").value = monitor.query;
+        }
+      }
+      if (monitor.log.length > 1) {
+        const history = document.createElement("details");
+        history.innerHTML =
+          "<summary>Review history · " +
+          monitor.log.length +
+          " runs</summary>" +
+          monitor.log.map((x) => "<small>" + esc(x) + "</small>").join("");
+        bar.append(history);
+      }
+      $("stopMonitoring").onclick = () => {
+        stopMonitoring();
+        bar.textContent = "Monitoring stopped. The current report remains available.";
+      };
+    }
+    async function pollDocuments(state) {
+      if (state !== monitor || state.busy) return;
+      state.busy = true;
+      try {
+        const docs = await Promise.all(
+          state.handles.map(async (h) => {
+            const file = await h.getFile();
+            if (file.size > 100000 || !/[.](txt|md|csv)$/i.test(file.name))
+              throw Error("Use text, Markdown or CSV files up to 100 KB.");
+            return {
+              name: file.name,
+              body: new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()),
+            };
+          }),
+        );
+        if (state !== monitor || !lab.open) return;
+        if (
+          !docs.length ||
+          docs.some((f) => !f.body.trim()) ||
+          new Set(docs.map((f) => f.name.toLowerCase())).size !== docs.length
+        )
+          throw Error("Choose distinct, nonempty files.");
+        const changed = docs.filter(
+          (f, i) => !state.last || state.last[i].body !== f.body || state.last[i].name !== f.name,
+        );
+        if (!changed.length) return;
+        const { verdict } = readClaims(docs);
+        const record =
+          new Date().toLocaleTimeString() +
+          " · " +
+          changed.map((f) => f.name).join(", ") +
+          " · " +
+          verdict;
+        state.note = record;
+        state.log.push(record);
+        state.log = state.log.slice(-30);
+        const prior = state.last;
+        state.last = docs;
+        runCase(docs, prior);
+        if (state.query) modelSearch();
+      } catch (err) {
+        if (state !== monitor) return;
+        const info = $("watchStatus") || $("caseError");
+        stopMonitoring();
+        if (info)
+          info.textContent = "Watch stopped. Check file access, size and formatting. " + err.message;
+      } finally {
+        state.busy = false;
+      }
+    }
+    async function startMonitoring(handles) {
+      if (!lab.open || !handles.length) return;
+      if (handles.length > 8) throw Error("Choose at most eight files.");
+      stopMonitoring();
+      const state = (monitor = { handles, last: null, busy: false, log: [] });
+      await pollDocuments(state);
+      if (state === monitor) state.timer = setInterval(() => pollDocuments(state), 5000);
+    }
+    function setupWatch() {
+      const btn = $("watchDocuments");
+      if (!window.showOpenFilePicker) {
+        btn.disabled = true;
+        btn.textContent = "File watching requires a supported desktop browser";
+        return;
+      }
+      btn.onclick = async () => {
+        try {
+          const handles = await window.showOpenFilePicker({
+            multiple: true,
+            types: [{ description: "Text reports", accept: { "text/plain": [".md", ".csv", ".txt"] } }],
+          });
+          if (btn.isConnected) await startMonitoring(handles);
+        } catch (err) {
+          if (err.name !== "AbortError" && $("caseError")) $("caseError").textContent = err.message;
+        }
+      };
+    }
+    const browserModelEnabled = true;
+    // Browser model start
+    const investigationSample = [
+      { name: "Release targets", body: "Checkout latency <= 250 ms\nPayment success >= 99.5%" },
+      {
+        name: "Engineering",
+        body: "Checkout latency: 210 ms\nPayment success: 99.8%\nThe customer account page uses a new layout.",
+      },
+      {
+        name: "Incident notes",
+        body: "Checkout latency: 320 ms\nThe checkout page stalls while the database retries a payment.",
+      },
+    ];
+    function modelSearch() {
+      const files = caseFiles;
+      const input = $("askCase"),
+        button = $("semantic"),
+        output = $("semanticHits");
+      $("caseReply").textContent = "";
+      output.className = "semanticResults";
+      const reveal = () => {
+        if (window.innerWidth > 800) {
+          lab.scrollTop = 0;
+          lab.querySelector(".review").scrollTop = 0;
+        } else output.scrollIntoView({ block: "center" });
+      };
+      const query = input.value.trim();
+      if (button.disabled) return;
+      if (!query) {
+        output.textContent = "Enter a question to search the documents.";
+        input.focus();
+        return;
+      }
+      if (location.protocol === "file:") {
+        output.textContent = "Open the hosted demo or serve docs over HTTP to run MiniLM.";
+        return;
+      }
+      const sources = files.map((file, doc) =>
+        file.body
+          .split(/\r?\n/)
+          .flatMap((s, i) =>
+            (s.trim().match(/[\s\S]{1,360}(?:\s|$)|[\s\S]{1,360}/g) || []).map((text) => ({
+              text,
+              row: i + 1,
+              doc,
+            })),
+          ),
+      );
+      const parts = [];
+      for (let i = 0; parts.length < 64 && sources.some((list) => i < list.length); i++)
+        for (const list of sources) if (list[i] && parts.length < 64) parts.push(list[i]);
+      const total = sources.reduce((sum, l) => sum + l.length, 0);
+      if (!parts.length) return;
+      const status = (t) => {
+        output.textContent = t;
+        reveal();
+      };
+      button.disabled = true;
+      status("Loading MiniLM on this device · about 34 MB on first use…");
+      let timeout;
+      const fail = () => {
+        clearTimeout(timeout);
+        if (!button.isConnected) return;
+        resetModel();
+        button.disabled = false;
+        status("Model unavailable. Use Ask for local term matching or retry AI search.");
+      };
+      try {
+        const worker = (semanticWorker ||= new Worker("ai/search.js"));
+        timeout = setTimeout(fail, 120000);
+        worker.onerror = fail;
+        worker.onmessage = ({ data }) => {
+          if (!button.isConnected || worker !== semanticWorker) return;
+          if (data.error) return fail();
+          if (data.progress) {
+            status("Comparing " + data.progress + " of " + parts.length + " passages…");
+            return;
+          }
+          clearTimeout(timeout);
+          button.disabled = false;
+          const why = /\b(why|cause|reason|explain|caused)\b/i.test(query);
+          const hits = parts
+            .map((p, i) => {
+              const score = data.scores[i];
+              const field = /[:=<>≤≥]\s*-?\d/.test(p.text);
+              return { ...p, score, rank: score - (why && field ? 0.12 : 0) };
+            })
+            .sort((a, b) => b.rank - a.rank)
+            .slice(0, 3);
+          const explanation =
+            "MiniLM · " +
+            parts.length +
+            " of " +
+            total +
+            " passages compared locally. Similarity measures relevance, not truth." +
+            (why ? " For why questions, prose gets priority over numeric fields." : "");
+          semanticTrace = [
+            query,
+            explanation,
+            ...hits.map(
+              (h) =>
+                files[h.doc].name + " · line " + h.row + " · " + h.score.toFixed(3) + " · " + h.text,
+            ),
+          ];
+          output.innerHTML =
+            '<span class=flag style="color:#bcaaff">MiniLM · On this device</span><strong style="display:block;font-size:16px;margin:6px 0">' +
+            esc(query) +
+            "</strong>";
+          const more = document.createElement("details");
+          more.innerHTML =
+            "<summary>Other matches & ranking</summary><small>" + esc(explanation) + "</small>";
+          for (const h of hits) {
+            const card = document.createElement("button");
+            card.className = "card hit";
+            card.innerHTML =
+              '<span class="muted">' +
+              esc(files[h.doc].name) +
+              " · line " +
+              h.row +
+              " ↗</span><b>" +
+              esc(h.text) +
+              "</b><small>Similarity " +
+              h.score.toFixed(3) +
+              " · Verify in context</small>";
+            card.style.whiteSpace = "pre-wrap";
+            card.onclick = () => {
+              lab.querySelector('[data-source="' + h.doc + '"]').onclick();
+              $("sourceText").scrollIntoView({ block: "nearest" });
+            };
+            (h === hits[0] ? output : more).append(card);
+          }
+          output.append(more);
+          const best = hits[0];
+          const node = lab.querySelector('[data-source="' + best.doc + '"]');
+          lab.querySelectorAll("[data-source]").forEach((el) => el.classList.remove("bestMatch"));
+          node.classList.add("bestMatch");
+          reveal();
+        };
+        worker.postMessage({ query: query.slice(0, 500), passages: parts.map((p) => p.text) });
+      } catch {
+        fail();
+      }
+    }
+    // Browser model end
     function labPage(content) {
+      if ($("semantic")?.disabled) resetModel();
       recognition?.abort();
       window.speechSynthesis?.cancel();
       if (!lab.open) {
@@ -1737,6 +2025,7 @@
       lab.scrollTop = 0;
     }
     lab.onclose = () => {
+      stopMonitoring(); resetModel(); semanticTrace=[];
       recognition?.abort();
       window.speechSynthesis?.cancel();
       caseFiles = [];
@@ -1751,6 +2040,7 @@
       }
     }
     function caseEditor(files = []) {
+      stopMonitoring();resetModel();semanticTrace=[];
       const inputs = files.length
         ? files
         : [
@@ -1762,7 +2052,7 @@
           (savedCase()
             ? '<button id="recallCase">Restore saved review</button><button id="forgetCase">Forget saved review</button>'
             : "") +
-          '</div><input type=file multiple accept=".txt,.md,.csv" aria-label="Choose documents" id=caseUpload><div id=boxTools></div><p class=alert role=alert id=caseError></p><div id=caseInputs></div><div class=bar><button id=moreCase>＋ Document</button><button class=primary id=runCase>Investigate →</button></div><p>Examples: Latency &lt;= 250 ms · Latency was 320 ms · Success,99.8%. Metric names must match. Unparsed lines remain visible for review.</p></div>',
+          '</div><input type=file multiple accept=".txt,.md,.csv" aria-label="Choose documents" id=caseUpload><button id=watchDocuments>Watch selected files</button><small>Read only · every 5 seconds while this review stays open. Browser timers may pause in background tabs. Editing or closing stops monitoring.</small><div id=boxTools></div><p class=alert role=alert id=caseError></p><div id=caseInputs></div><div class=bar><button id=moreCase>＋ Document</button><button class=primary id=runCase>Investigate →</button></div><p>Examples: Latency &lt;= 250 ms · Latency was 320 ms · Success,99.8%. Metric names must match. Unparsed lines remain visible for review.</p></div>',
       );
       const add = ({ name, body }) => {
         const node = document.createElement("div");
@@ -1779,6 +2069,13 @@
         if ($("caseInputs").children.length < 8)
           add({ name: "Document " + ($("caseInputs").children.length + 1), body: "" });
       };
+      setupWatch();
+      if (browserModelEnabled && location.protocol!=="file:") {
+        const tryAI=document.createElement("button");
+        tryAI.id="tryAI";tryAI.textContent="Try local AI · 34 MB";
+        tryAI.onclick=()=>{runCase(investigationSample);$("askCase").value="Why are buyers waiting so long?";modelSearch();};
+        $("runExample").after(tryAI);
+      }
       $("runExample").onclick = () => runCase(exampleFiles);
       $("runCase").onclick = () =>
         runCase(
@@ -1837,6 +2134,7 @@
         if (new Set(files.map((f) => f.name.trim().toLowerCase())).size !== files.length)
           throw Error("Give each source a distinct name.");
         readClaims(files);
+        resetModel();semanticTrace=[];
         caseFiles = files;
         previousCase = previous;
         caseFocus = 0;
@@ -2039,7 +2337,7 @@
               esc(changes.join(" · ") || "No metric changes") +
               "</p></details>"
             : "") +
-          "<p class=muted>Checks explicit numeric fields. Versions can differ legitimately. Confirm dates and units before acting.</p></div><div class=review><div class=bar><strong>Evidence by priority</strong><button id=caseEdit>Edit & recheck</button></div>" +
+          "<p class=muted>Checks explicit numeric fields. Versions can differ legitimately. Confirm dates and units before acting.</p></div><div class=review><div id=watchStatus></div><div id=semanticHits role=status></div><div class=bar><strong>Evidence by priority</strong><button id=caseEdit>Edit & recheck</button></div>" +
           results
             .map(
               (r, i) =>
@@ -2080,6 +2378,12 @@
           "<div class=bar><button class=primary id=decision>Download report ↓</button><button id=remember>Save locally</button><button id=newCase>New review</button></div><small>Saving stores source text and the prior run in this browser. New review lets you restore or forget it.</small><p id=caseStatus role=status></p></div></div>" +
           '<div class="tools bar"><input id=askCase aria-label="Ask about the review" placeholder="Ask about any passage, metric or conflict"><button id=askNow>Ask</button><button id=talkCase>Voice</button><button id=speakCase>Read aloud</button></div><div id=caseReply role=status style="padding:0 22px 14px;overflow-wrap:anywhere"></div>',
       );
+      monitorControls();
+      if (browserModelEnabled && location.protocol!=="file:"){
+        const aiButton=document.createElement("button");
+        aiButton.id="semantic";aiButton.className="primary";aiButton.textContent="AI search · 34 MB";
+        aiButton.onclick=modelSearch;$("askNow").before(aiButton);
+      }
       lab.querySelectorAll("[data-source]").forEach((n) => {
         n.onclick = () => {
           const f = files[+n.dataset.source];
@@ -2104,6 +2408,22 @@
             showCase();
           }),
       );
+      if (files === investigationSample && browserModelEnabled) {
+        const update = document.createElement("button");
+        update.className = "card";
+        update.id = "incidentUpdate";
+        update.textContent = "Simulate a fix · rerun the same AI question →";
+        update.onclick = () => {
+          const q = $("askCase").value.trim() || "Why are buyers waiting so long?";
+          runCase([files[0],files[1],{
+            name:"Incident notes",
+            body:"Checkout latency: 210 ms\nPayment success: 99.8%\nDisabling duplicate payment retries removed the checkout delay."
+          }], files);
+          $("askCase").value = q;
+          modelSearch();
+        };
+        $("caseEdit").parentElement.after(update);
+      }
       if (files === exampleFiles) {
         const retest = document.createElement("button");
         retest.className = "card";
@@ -2137,6 +2457,8 @@
               "\n",
             ),
           ),
+          ...(monitor?["Watch history",...monitor.log]:[]),
+          ...(semanticTrace.length?["Semantic search",...semanticTrace]:[]),
           "Text differences",
           ...differences,
           "Unparsed lines",
@@ -2169,6 +2491,9 @@
       };
       let reply = summary + " " + (focus ? focus.label + ". " + focus.action : "");
       const ask = (q, read = false) => {
+        if ($("semantic")?.disabled) { resetModel(); $("semantic").disabled=false; }
+        $("semanticHits").replaceChildren();
+        $("semanticHits").className="";
         const words = lex(q),
           rank = results
             .map((r, i) => ({ r, i, score: lex(r.label).filter((t) => words.includes(t)).length }))
@@ -2894,9 +3219,14 @@
         } catch {}
       };
       if (!seen) $("tour").hidden = false;
+      if(browserModelEnabled && location.protocol!=="file:"){
+        $("tourAgent").textContent="✦ Try local AI · 34 MB";
+        $("tourAgent").title="Compare incident notes using MiniLM in the browser";
+      }
       $("tourX").onclick = done;
       $("tourAgent").onclick = () => {
         done();
+        if(browserModelEnabled && location.protocol!=="file:"){caseEditor();$("tryAI").click();return;}
         agentHome();
         $("watch").click();
       };

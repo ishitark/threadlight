@@ -6,6 +6,26 @@
 
 Threadlight compares documents, connects conflicting measurements to the original lines, and recommends what to check before making a decision. The public app runs the comparison in your browser. The private Fly.io Sprite adds connector access and local Qwen drafting for research packets.
 
+## Run the AI investigation
+
+Choose **Investigate files → Try local AI** on the [public demo](https://ishitark.github.io/threadlight/). The first run downloads about 34 MB of static assets. MiniLM runs inside a browser worker. No login, API key or document upload is required.
+
+**Why are buyers waiting so long?** The model finds the incident note describing database retries, even though the question and passage use different words. Click the citation to open the note. Select **Simulate a fix** to change the synthetic incident report, run the same question again, and see the updated evidence. The model scores are computed live. Both document versions are examples.
+
+![Local MiniLM search and a separate evidence check](docs/local-ai.png)
+
+### Keep investigating as files change
+
+In a supported desktop browser, select **Investigate files → Watch selected files**. Pick only the files you want to monitor. Threadlight rereads those handles every five seconds, rechecks changed contents and keeps up to 30 run summaries. On the public demo, type a question and choose **Pin question** to repeat semantic search automatically after an edit. Download a report while monitoring to include the activity log. Stop with **Stop watching**, edit the case or close the investigation. This is tab-based monitoring. Background tabs may be throttled or suspended. A failed read stops monitoring.
+
+### How answers are ranked
+
+MiniLM embeds the query and up to 64 short passages, sampled round-robin across documents with up to 128 tokens per input. The search ranks by cosine similarity. For causal questions the rank of numeric fields is reduced by 0.12 to favor explanatory prose. The interface displays the original similarity. Results are excerpts, not generated answers or proof of causation. Explicit target checks determine the decision independently. The private Sprite retains local Qwen drafting. Browser MiniLM is bundled with the hosted public build only.
+
+To run the public model locally, serve the files with `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` and visit http://127.0.0.1:8000. Opening the HTML via file:// supports the standard review without the worker.
+
+The [quantized MiniLM model and vocabulary](https://huggingface.co/Xenova/all-MiniLM-L6-v2) are distributed under [Apache 2.0](docs/ai/MODEL-LICENSE.txt). [ONNX Runtime Web 1.20.1](https://github.com/microsoft/onnxruntime/tree/v1.20.1) is distributed under the [MIT license](docs/ai/RUNTIME-LICENSE.txt) with [third-party notices](docs/ai/ThirdPartyNotices.txt). Runtime files and weights are unmodified. The worker implements English WordPiece tokenization and mean pooling.
+
 ![Threadlight flags a latency conflict and missing payment data](docs/investigation.png)
 
 ## Investigate documents in 30 seconds
@@ -21,7 +41,7 @@ Threadlight compares documents, connects conflicting measurements to the origina
 - Up to eight files of 100 KB each, 4,000 nonempty lines total, 100 metrics and 100 readings per metric. Use one numeric reading per line, such as `Latency: 210 ms`, `Latency was 210 ms.`, `Latency,210 ms`, or `Latency <= 250 ms`. No PDF, image OCR or general CSV parser.
 - The deterministic comparison matches normalized metric names, checks literal units and reports missing readings. Time periods and scope can differ. A discrepancy requires investigation. Unparsed text is listed for human review. Reports can include sensitive source lines.
 - With two files, **Compare text** lists lines unique to each version, ignoring surrounding whitespace, order and repeated copies. On the private Sprite, **Compare Box versions** reads the current and first available prior version of one selected file. This requires accessible version history. It makes read-only gateway requests on demand. No Box Sign. Tests use simulated Box history and voice input.
-- Selecting files runs one investigation. No background monitoring or automatic deployment occurs. The browser does not upload local documents for analysis.
+- The ordinary file chooser runs once. Watching requires separate opt-in and never deploys a release. The browser does not upload local documents for analysis.
 
 ![Threadlight sample atlas](docs/preview.png)
 
@@ -79,9 +99,10 @@ npx playwright install chromium
 node test_agent.cjs
 node test_release.cjs
 node test_documents.cjs
+node test_live.cjs
 ```
 
-The browser suite runs offline against the standalone demo. It checks the three questions, mobile layout, citation round trips, downloaded evidence, missing terms and removal of private controls.
+The browser suite uses the standalone demo and a local HTTP server. The live-model test edits a browser-local test file, waits for automatic reranking and checks that requests stay on the local server. It checks the three questions, mobile layout, citation round trips, downloaded evidence, missing terms and removal of private controls.
 
 ## Optional local inference
 
