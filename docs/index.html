@@ -466,44 +466,6 @@
         padding: 14px 18px;
       }
     }
-    #tour {
-      position: absolute;
-      right: 3%;
-      top: 190px;
-      max-height: calc(100% - 206px);
-      overflow: auto;
-      width: 262px;
-      padding: 14px;
-      border: 1px solid #a492ed66;
-      border-radius: 14px;
-      background: #14102aef;
-      z-index: 6;
-    }
-    #tour h2 {
-      margin: 0 28px 4px 0;
-      font-size: 16px;
-    }
-    #tour p {
-      margin: 0 0 8px;
-      line-height: 1.4;
-      color: #c9c3e6;
-    }
-    #tour button.item {
-      display: block;
-      width: 100%;
-      margin: 5px 0 0;
-      text-align: left;
-    }
-    #tour #tourX {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      padding: 4px 10px;
-    }
-    #panel:not([hidden]) ~ #tour,
-    body.tracing #tour {
-      display: none;
-    }
     .pick {
       border: 1px solid #62e7bc88;
       border-radius: 10px;
@@ -519,56 +481,14 @@
       border-color: #ffda9288;
       background: #ffda9214;
     }
-    @media (max-width: 760px) {
-      #tour {
-        top: auto;
-        bottom: 66px;
-        left: 12px;
-        right: 12px;
-        width: auto;
-        padding: 10px 12px;
-      }
-      #tour p {
-        display: none;
-      }
-      #tour h2 {
-        font-size: 14px;
-      }
-      #tour .tourRow {
-        display: flex;
-        gap: 6px;
-      }
-      #tour button.item {
-        margin: 4px 0 0;
-        padding: 7px 8px;
-        font-size: 12px;
-        text-align: center;
-      }
-    }
     body.tracing #steps {padding-top:8px;scroll-margin-top:6px}
     body.tracing #steps h3 {margin:0 40px 20px 0;color:#ffda92}
     body.tracing #panel {scroll-padding-top:10px}
     body.tracing canvas {cursor:default}
   </style>
   <header>
-    <div class="row">
-      <svg
-        width="38"
-        height="38"
-        viewBox="-20 -20 40 40"
-        fill="none"
-        stroke="#c3afff"
-        stroke-width="1.6"
-      >
-        <ellipse rx="19" ry="8" transform="rotate(-38)" />
-        <ellipse rx="19" ry="8" transform="rotate(38)" />
-        <path
-          fill="#ede5ff"
-          stroke="none"
-          d="M0-11Q1-1 10 0Q1 1 0 11Q-1 1-10 0Q-1-1 0-11"
-        /></svg
-      ><strong>Threadlight</strong>
-    </div>
+    <div class="wordmark"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 9L16 3L28 9L16 15Z" fill="#b5a5ff"/><path d="M4 15L16 21L28 15M4 21L16 27L28 21" stroke="#b5a5ff" stroke-width="3.2" stroke-linejoin="round"/></svg>Threadlight</div>
+    <div class="crumb">Workspace <span>/</span> <b>Knowledge atlas</b></div>
     <form class="row" id="search">
       <svg
         width="18"
@@ -581,7 +501,7 @@
         <path d="M11 11L16 16" /></svg
       ><input
         id="q"
-        placeholder="Ask or search your memories…"
+        placeholder="Search notes or ask a question"
         aria-label="Search"
         autocomplete="off"
       />
@@ -595,42 +515,32 @@
       aria-label="3D knowledge map. Use List for keyboard navigation."
     ></canvas>
     <aside>
-      <h1>Sample atlas</h1>
-      <small id="stats"></small>
-      <div id="legend"></div>
-      <button id="investigate" class="primary" style="display:block;pointer-events:auto;margin-top:9px">Investigate files ↗</button><button id="research">✦ Research agent</button>
+      <nav aria-label="Workspace">
+        <div class="kicker">Workspace</div>
+        <button id="atlasNav" class="navActive">Knowledge atlas</button>
+        <button id="research">Research agent</button>
+        <button id="trace">Trace path</button>
+        <button id="insight">Discover</button>
+      </nav>
+      <div class="kicker topicsTitle">Topics</div><div id="legend"></div>
+      <section id="tour" aria-label="Quick actions">
+        <div class="kicker">Quick actions</div>
+        <div class="tourRow">
+          <button id="tourAgent">Research example</button>
+          <button id="tourGate">Release review</button>
+          <button id="tourReplay">Connector replay</button>
+        </div>
+      </section>
+      <button id="ai" title="View project on GitHub">GitHub ↗</button>
     </aside>
-    <div id="dock">
-      <button class="active" id="map">✧ Map</button
-      ><button id="list">☰ List</button>
-    </div>
-    <div id="hint">Drag to orbit　·　Scroll to zoom　·　Select a star</div>
-    <footer>
-      <div>
-        <button id="trace" style="color: #d4c4ff">⤳ Trace path</button
-        ><button id="insight">Discover</button
-        ><button id="ai" title="View project on GitHub">GitHub ↗</button>
-      </div>
-      <div>
-        <button id="minus" aria-label="Zoom out">−</button
-        ><button id="home" title="Reset view">◎</button
-        ><button id="plus" aria-label="Zoom in">＋</button>
-      </div>
-    </footer>
+    <div class="pageTitle"><div><h1>Knowledge atlas</h1><small id="stats"></small></div>
+    <button id="investigate" class="primary">Investigate files</button></div>
+    <div id="dock"><button class="active" id="map">Map</button><button id="list">List</button></div>
+    <div id="hint">Drag to rotate　·　Scroll to zoom　·　Select a node to inspect</div>
+    <footer><div><button id="minus" aria-label="Zoom out">−</button><button id="home" title="Reset view">100%</button><button id="plus" aria-label="Zoom in">+</button></div></footer>
     <section id="panel" hidden>
       <button id="close" aria-label="Close">×</button>
       <div id="content"></div>
-    </section>
-    <section id="tour" hidden aria-label="Start here">
-      <button id="tourX" aria-label="Dismiss start here">×</button>
-      <h2>Start here</h2>
-      <p>Try a research question or check a release.</p>
-      <div class="tourRow">
-        <button class="item" id="tourAgent">✦ Watch the agent research</button>
-        <button class="item" id="tourGate">Compare two release reports</button>
-        <button class="item" id="tourTrace">⤳ Trace a path</button>
-        <button class="item" id="tourReplay">Replay a private Sprite run</button>
-      </div>
     </section>
     <div id="msg" hidden></div>
   </main>
@@ -842,6 +752,776 @@
 #lab .semanticResults summary{font-size:12px}
 #lab .bestMatch rect{stroke:#d5b9ff;stroke-width:3px;filter:drop-shadow(0 0 7px #ad80ed88)}</style>
 <dialog id="lab" aria-label="Document investigation"></dialog>
+<style>
+:root {
+  --rail: 224px;
+  --top: 66px;
+  --ink: #edf0fa;
+  --sub: #a1abc3;
+  --border: #2a3043;
+  --accent: #b8a6ff;
+  --nav: #0e1220;
+}
+body {
+  font:
+    14px/1.45 Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: #0e1220;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: #101523;
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 9px 13px;
+}
+button {
+  font-weight: 500;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+button:hover {
+  background: #1c2439;
+  border-color: #66708b;
+}
+:focus-visible {
+  outline: 3px solid #baacff;
+  outline-offset: 2px;
+}
+button.primary,
+#lab button.primary {
+  background: var(--accent);
+  color: #19162f;
+  font-weight: 600;
+  border: 1px solid #b8a6ff;
+}
+button.primary:hover,
+#lab button.primary:hover {
+  background: #d2c6ff;
+}
+header {
+  height: var(--top);
+  background: #0e1220;
+  padding: 0 26px 0 0;
+  border-bottom: 1px solid var(--border);
+  gap: 20px;
+}
+.wordmark {
+  height: var(--top);
+  background: var(--nav);
+  width: var(--rail);
+  flex: none;
+  color: white;
+  font-size: 21px;
+  letter-spacing: -0.65px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  padding-left: 19px;
+  gap: 9px;
+}
+.crumb {
+  color: var(--sub);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.crumb span {
+  color: #606b85;
+  padding: 0 10px;
+}
+.crumb b {
+  color: var(--ink);
+  font-weight: 600;
+}
+header #search {
+  margin: 0 0 0 auto;
+  width: min(36vw, 440px);
+  height: 37px;
+  background: #13192a;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 11px;
+  gap: 8px;
+}
+#search input {
+  color: var(--ink);
+  background: none;
+  min-width: 0;
+  padding: 0;
+  outline: none;
+  font-size: 13px;
+}
+#search:focus-within {
+  border-color: #ae9afc;
+  box-shadow: 0 0 0 3px #b8a6ff22;
+}
+#search input::placeholder {
+  color: #949eb4;
+}
+#search svg {
+  stroke: #a3adc6;
+}
+#search:after {
+  content: "/";
+  border: 1px solid #343c52;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #101523;
+  color: var(--sub);
+  font-size: 12px;
+}
+header #watchDemo,
+header #add {
+  background: #0e1220;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  padding: 8px 13px;
+  white-space: nowrap;
+}
+header #watchDemo:hover,
+header #add:hover {
+  background: #1c2439;
+}
+main {
+  height: calc(100dvh - var(--top));
+  background: #070914;
+}
+aside {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  background: var(--nav);
+  padding: 12px 13px 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  pointer-events: auto;
+  gap: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #39445f transparent;
+}
+.kicker {
+  font-size: 10.5px;
+  letter-spacing: 1.4px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #8590aa;
+  padding: 16px 12px 9px;
+}
+aside button,
+aside #research,
+aside #legend button,
+aside #tour button {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 9px 12px;
+  color: #c9d0e1;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  margin: 1px 0;
+  font-weight: 500;
+  font-size: 13px;
+  min-height: 36px;
+  white-space: nowrap;
+}
+aside button svg {
+  color: #96a2ba;
+  flex: none;
+}
+aside .navActive,
+aside .navActive:hover,
+aside #legend button.on {
+  background: #292645;
+  color: #e8e3ff;
+}
+aside .navActive svg {
+  color: #beafff;
+}
+aside button:hover,
+aside #research:hover,
+aside #tour button:hover,
+aside #legend button:hover {
+  background: #1a2033;
+  color: white;
+}
+aside #legend {
+  display: block;
+  margin: 0;
+  width: auto;
+  flex-wrap: nowrap;
+}
+#legend em {
+  margin-left: auto;
+  color: #93a0ba;
+  font: 12px system-ui;
+}
+i {
+  box-shadow: 0 0 7px color-mix(in srgb, var(--c), transparent 55%);
+}
+#legend i {
+  margin: 0 4px;
+  width: 8px;
+  height: 8px;
+  filter: none;
+}
+#tour {
+  position: static;
+  display: block;
+  width: auto;
+  padding: 0;
+  margin: 15px 0 12px;
+  border: 0;
+  border-top: 1px solid #ffffff19;
+  border-radius: 0;
+  background: none;
+  max-height: none;
+  overflow: visible;
+}
+#tour .tourRow {
+  display: block;
+}
+#ai {
+  margin-top: auto;
+}
+.pageTitle {
+  position: absolute;
+  top: 0;
+  left: var(--rail);
+  right: 0;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  background: #101523;
+  border-bottom: 1px solid var(--border);
+}
+.pageTitle h1 {
+  font-size: 25px;
+  letter-spacing: -0.8px;
+  font-weight: 650;
+  margin: 0 0 2px;
+  color: var(--ink);
+}
+#stats {
+  font-size: 13px;
+  color: var(--sub);
+}
+#investigate,
+#dock button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+#sky {
+  position: absolute;
+  left: var(--rail);
+  top: 92px;
+  width: calc(100% - var(--rail));
+  height: calc(100% - 92px);
+  background: #060813;
+}
+#dock {
+  top: 112px;
+  right: 24px;
+}
+footer {
+  left: auto;
+  right: 24px;
+  bottom: 22px;
+}
+footer div,
+#dock {
+  background: #101523;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 6px #0002;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+footer button,
+#dock button {
+  color: var(--sub);
+  border-radius: 5px;
+  padding: 7px 11px;
+}
+footer button:hover,
+#dock button:hover,
+#dock button.active {
+  background: #292645;
+  color: var(--accent);
+}
+#home {
+  font-size: 12px;
+  min-width: 55px;
+}
+#hint {
+  display: block;
+  left: calc(var(--rail) + 25px);
+  bottom: 30px;
+  transform: none;
+  color: #8f99b3;
+  background: #070914aa;
+  font-size: 12px;
+  padding: 4px;
+}
+#panel {
+  top: 12px;
+  right: 12px;
+  max-height: calc(100% - 24px);
+  background: #101523;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px #0007;
+  padding: 22px;
+}
+#content h2,
+#content h3,
+#content strong,
+#lab strong {
+  color: var(--ink);
+  display: block;
+}
+#content strong {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+#content h2 {
+  font-size: 21px;
+  padding-right: 28px;
+}
+#content :is(small, article, p, label, summary, details),
+#lab p,
+#lab small,
+#lab .muted {
+  color: var(--sub);
+}
+#content :is(input, select, textarea, article, .measure, .pick, .item),
+#content button.item,
+#lab :is(input:not([type="checkbox"]), textarea, select, .card) {
+  color: var(--ink);
+  border: 1px solid var(--border);
+  background: #13192a;
+  border-radius: 7px;
+}
+#content article,
+#content .measure {
+  padding: 12px;
+}
+#content button.item:hover,
+#lab button.card:hover,
+#lab .card.selected {
+  background: #1c2237;
+  border-color: #8678c4;
+}
+#content a,
+#content summary,
+#lab summary,
+#content .plain {
+  color: #bfb2ff;
+}
+#steps button.item:before {
+  color: #ffda92 !important;
+}
+#close,
+body.tracing #close {
+  background: #101523;
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+body.tracing #sky {
+  top: 0;
+  left: 0;
+}
+body.tracing .pageTitle {
+  display: none;
+}
+body.tracing #panel {
+  top: 3%;
+  right: 2%;
+}
+@media (max-width: 1050px) {
+  :root {
+    --rail: 191px;
+  }
+  .crumb {
+    display: none;
+  }
+  header #search {
+    width: min(52vw, 480px);
+  }
+  .wordmark {
+    font-size: 19px;
+  }
+  #hint {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  :root {
+    --rail: 0px;
+    --top: 58px;
+  }
+  header {
+    padding: 0 12px;
+    gap: 9px;
+    background: var(--nav);
+  }
+  .wordmark {
+    width: 34px;
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+  }
+  header #search {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  #search:after {
+    display: none;
+  }
+  header #watchDemo,
+  header #add {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .pageTitle {
+    height: 73px;
+    padding: 0 13px;
+  }
+  .pageTitle h1 {
+    font-size: 20px;
+  }
+  .pageTitle #stats {
+    font-size: 11px;
+  }
+  #investigate {
+    font-size: 12px;
+    padding: 8px;
+    gap: 5px;
+  }
+  aside {
+    inset: 73px 0 auto;
+    width: 100%;
+    height: 82px;
+    background: #101523;
+    display: block;
+    overflow: visible;
+    padding: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .kicker,
+  #atlasNav {
+    display: none;
+  }
+  aside nav,
+  aside #legend,
+  #tour .tourRow {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow: auto;
+    scrollbar-width: none;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  aside button,
+  aside #research,
+  aside #legend button,
+  aside #tour button {
+    width: auto;
+    flex: none;
+    padding: 7px 8px;
+    font-size: 12px;
+    gap: 5px;
+    color: #d9def0;
+    margin: 1px 0;
+    min-height: 34px;
+  }
+  aside button svg {
+    color: #9cabc7;
+  }
+  aside button:hover,
+  aside #research:hover,
+  aside #legend button:hover,
+  aside #legend button.on,
+  aside #tour button:hover {
+    color: #cabfff;
+    background: #252842;
+  }
+  #legend i {
+    filter: none;
+    margin: 0;
+  }
+  #legend em {
+    display: none;
+  }
+  aside #ai {
+    position: absolute;
+    right: 6px;
+    top: 0;
+    background: #0e1220;
+  }
+  aside nav {
+    margin-right: 87px;
+  }
+  aside #ai svg {
+    display: none;
+  }
+  #tour {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    background: #101523;
+    z-index: 2;
+    border-top: 1px solid var(--border);
+    padding: 4px 0;
+  }
+  #tour .tourRow {
+    justify-content: space-around;
+  }
+  #tour .tourRow button {
+    font-size: 11px;
+    gap: 3px;
+  }
+  #sky {
+    top: 155px;
+    height: calc(100% - 200px);
+  }
+  #dock {
+    left: 10px;
+    right: auto;
+    top: auto;
+    bottom: 55px;
+  }
+  footer {
+    right: 10px;
+    bottom: 55px;
+    display: flex;
+  }
+  #dock button,
+  footer button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  #panel {
+    width: min(400px, calc(100% - 16px));
+    right: 8px;
+    top: 8px;
+    max-height: calc(100% - 16px);
+  }
+  body.tracing #panel {
+    top: auto;
+    bottom: 1%;
+    right: 2%;
+  }
+  #lab .tools input:not([type="checkbox"]) {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+
+aside,
+.wordmark {
+  border-right: 1px solid #252a3e;
+}
+.pageTitle {
+  background: #0a0e1a;
+}
+header {
+  background: #0e1220;
+}
+#lab .bar strong {
+  display: block;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+#lab .topline {
+  background: #101524;
+}
+#lab .review {
+  background: #0f1321;
+}
+#lab .space {
+  border-right: 1px solid var(--border);
+}
+#lab .card {
+  border-radius: 8px;
+}
+#lab #caseReply {
+  white-space: pre-line;
+}
+#lab .mapview .bestMatch rect {
+  stroke: #d5b9ff;
+}
+#lab .tools button {
+  white-space: nowrap;
+}
+#lab .bar button {
+  font-size: 13px;
+}
+#lab h2 {
+  letter-spacing: -0.5px;
+}
+#lab .entry .bar {
+  margin: 16px 0;
+}
+#lab .entry input[type="file"] {
+  padding: 12px;
+}
+#lab input::file-selector-button {
+  background: #272e44;
+  color: #e5e9f8;
+  border: 1px solid #424960;
+  border-radius: 6px;
+  padding: 7px 12px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+#lab #caseInputs .card {
+  background: #111627;
+}
+#lab .entry small {
+  margin: 8px 0;
+}
+#lab .topline strong {
+  max-width: 72%;
+}
+#panel[hidden] {
+  display: none;
+}
+@media (min-width: 1100px) {
+  body:not(.tracing) main:has(#panel:not([hidden])) #sky {
+    width: calc(100% - var(--rail) - 415px);
+  }
+  body:not(.tracing) main:has(#panel:not([hidden])) :is(footer, #dock) {
+    right: 430px;
+  }
+  body:not(.tracing) main:has(#panel:not([hidden])) #hint {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  #legend {
+    gap: 0 !important;
+    justify-content: space-between;
+  }
+  aside #legend button {
+    padding: 6px 4px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  aside nav {
+    margin-right: 77px;
+  }
+  aside nav button,
+  aside #research {
+    font-size: 11px;
+    padding: 7px 5px;
+  }
+  #tour .tourRow {
+    justify-content: safe space-evenly;
+  }
+  aside #tour .tourRow button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  #lab .tools input:not([type="checkbox"]) {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  #lab .bar button {
+    font-size: 12px;
+  }
+  #lab .topline strong {
+    font-size: 14px;
+  }
+}
+
+aside nav button.navActive,
+aside nav #research.navActive {
+  background: #292645;
+  color: #e8e3ff;
+}
+#lab .topline {
+  box-shadow: 0 1px 0 #ffffff0a;
+}
+#lab .space {
+  background:
+    radial-gradient(ellipse at 50% 42%, #31255770, transparent 68%), #090c19;
+}
+#lab .mapview path {
+  filter: drop-shadow(0 0 4px #a09bf84a);
+}
+#lab .mapview circle[r="57"] {
+  filter: drop-shadow(0 0 16px #8d75ff41);
+}
+#lab .mapview g rect {
+  filter: drop-shadow(0 0 6px #a994fb22);
+}
+#lab .mapview .bestMatch rect {
+  filter: drop-shadow(0 0 9px #b79bfd88);
+}
+#lab .mapview g:hover rect {
+  stroke: white;
+}
+#lab .mapview text {
+  pointer-events: none;
+}
+#panel #content .pick.think {
+  background: #30291d;
+  border-color: #796440;
+}
+#panel #content .pick.skip {
+  background: #372236;
+  border-color: #83416c;
+}
+#panel #content .pick:not(.skip, .think) {
+  background: #12302f;
+  border-color: #28685c;
+}
+#panel #content .item {
+  font-weight: 500;
+}
+#panel #content .item small {
+  font-weight: 400;
+}
+@media (max-width: 365px) {
+  #tour .tourRow button svg,
+  aside nav button svg {
+    display: none;
+  }
+  #tour .tourRow button {
+    font-size: 10px;
+  }
+  .pageTitle h1 {
+    font-size: 17px;
+  }
+  #investigate svg {
+    display: none;
+  }
+  aside #legend button {
+    font-size: 10px;
+  }
+}
+</style>
   <script>
     const $ = (id) => document.getElementById(id),
       ctx = $("sky").getContext("2d"),
@@ -883,7 +1563,17 @@
       });
     }
     window.onunhandledrejection = (e) => toast(e.reason.message);
+    function activeSection(id) {
+      for (const el of document.querySelectorAll("aside nav button")) {
+        el.classList.toggle("navActive", el.id === id);
+        if (el.id === id) el.setAttribute("aria-current", "page");
+        else el.removeAttribute("aria-current");
+      }
+    }
     function panel(title, html) {
+      activeSection(/Research agent|Research packet|No sources selected/.test(title) ? "research"
+        : /Trace|Path/.test(title) ? "trace" : title === "Daily connection" ? "insight" : "atlasNav");
+      $("list").classList.remove("active");$("map").classList.add("active");
       clearTimeout(autoTimer);
       if (pathIds.length) {
         pathIds = [];
@@ -894,11 +1584,13 @@
       $("panel").scrollTop = 0;
     }
     function hide() {
+      activeSection("atlasNav");
       clearTimeout(autoTimer);
       if (mission) mission.auto = false;
       pulse = null;
       pathIds = [];
       $("panel").hidden = true;
+      $("list").classList.remove("active");$("map").classList.add("active");
       selected = null;
       draw();
     }
@@ -973,7 +1665,11 @@
           .join("") || "No memories yet.",
       );
     }
-    $("list").onclick = browse;
+    $("list").onclick = () => {
+      browse();
+      $("map").classList.remove("active");
+      $("list").classList.add("active");
+    };
     function brief(q, res) {
       // Extract actual source sentences and favor independent, complementary evidence.
       const terms = (s) =>
@@ -1211,8 +1907,8 @@
         k = (zoom * 3) / (3 - d),
         s = Math.min(W * (W < 760 ? 0.42 : 0.36), H * 0.485);
       return [
-        W * (W < 760 ? 0.5 : 0.535) + u * s * k,
-        H * (W < 760 ? 0.54 : 0.505) + v * s * k * (W < 760 ? 1.28 : 1),
+        W * 0.5 + u * s * k,
+        H * 0.49 + v * s * k * (W < 760 ? 1.28 : 1),
         k,
         d,
       ];
@@ -1231,6 +1927,8 @@
       circle(x, y, r, g);
     }
     function draw() {
+      const percent = Math.round(zoom * 100) + "%";
+      if ($("home").textContent !== percent) $("home").textContent = percent;
       const tracing = pathIds.length > 0;
       if (document.body.classList.contains("tracing") !== tracing) {
         document.body.classList.toggle("tracing", tracing);
@@ -1326,20 +2024,20 @@
         y -= h / 2;
         if (
           !bold &&
-          (y < 65 ||
-            y > H - 85 ||
+          (y < 10 ||
+            y > H - 55 ||
             occupied.some(
               ([a, b, d, e]) =>
                 x < a + d && x + w > a && y < b + e && y + h > b,
             ))
         )
           return;
-        ctx.fillStyle = bold ? "#0d1125ed" : "#080c19c9";
+        ctx.fillStyle = bold ? "#10142af5" : "#080c19db";
         ctx.beginPath();
         ctx.roundRect(x, y, w, h, 7);
         ctx.fill();
         if (bold) {
-          ctx.strokeStyle = c + "60";
+          ctx.strokeStyle = /^#[a-f0-9]{6}$/i.test(c) ? c + "75" : "#a4aed988";
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -1349,6 +2047,7 @@
         ctx.fillText(t, x + w / 2, y + h / 2);
         occupied.push([x, y, w, h]);
       }
+      for (const [a,b] of centers) occupied.push([a-17,b-17,34,34]);
       centers.forEach(([x, y, k], i) => {
         if (
           (filter && filter != topics[i]) ||
@@ -1363,11 +2062,11 @@
         line([x - 19 * k, y], [x + 19 * k, y], c);
         line([x, y - 19 * k], [x, y + 19 * k], c);
         let ty = y + 27 * k;
-        for (let delta of [28, -28, 43, -43, 58, -58]) {
+        for (let delta of [30, -30, 46, -46, 62, -62, 78, -78, 94, -94]) {
           ty = y + delta;
           if (
-            !Object.values(pts).some(
-              ([a, b]) => Math.abs(a - x) < 60 && Math.abs(b - ty) < 20,
+            ty > 17 && ty < H-20 && !Object.values(pts).some(
+              ([a, b]) => Math.abs(a - x) < 64 && Math.abs(b - ty) < 22,
             )
           )
             break;
@@ -3204,41 +3903,41 @@
       choose("");
     };
     window.onresize = resize;
+    new ResizeObserver(resize).observe(canvas);
     window.onkeydown = (e) => {
       if (e.key == "Escape" && !lab.open) hide();
     };
     {
-      let seen = false;
-      try {
-        seen = localStorage.getItem("tl-start") === "1";
-      } catch {}
-      const done = () => {
-        $("tour").hidden = true;
-        try {
-          localStorage.setItem("tl-start", "1");
-        } catch {}
-      };
-      if (!seen) $("tour").hidden = false;
-      if(browserModelEnabled && location.protocol!=="file:"){
-        $("tourAgent").textContent="✦ Try local AI · 34 MB";
-        $("tourAgent").title="Compare incident notes using MiniLM in the browser";
+      activeSection("atlasNav");
+      $("atlasNav").onclick = () => $("home").click();
+      const hasModel=browserModelEnabled && location.protocol!=="file:";
+      if(hasModel){
+        $("tourAgent").textContent="Try local AI";
+        $("tourAgent").title="Run MiniLM locally · 34 MB download";
       }
-      $("tourX").onclick = done;
       $("tourAgent").onclick = () => {
-        done();
-        if(browserModelEnabled && location.protocol!=="file:"){caseEditor();$("tryAI").click();return;}
-        agentHome();
-        $("watch").click();
+        if(hasModel){caseEditor();$("tryAI").click();return;}
+        agentHome();$("watch").click();
       };
-      $("tourGate").onclick = () => { done(); launchEditor(); };
-      $("tourTrace").onclick = () => {
-        done();
-        trace();
+      $("tourGate").onclick=()=>launchEditor();
+      $("tourReplay").onclick=providerTour;
+      const icons={
+        atlasNav:"M4 6l9 5 7-6M4 6l3 13 6-8 6 8 M4 3a3 3 0 1 0 .01 6A3 3 0 0 0 4 3 M7 16a3 3 0 1 0 .01 6A3 3 0 0 0 7 16 M20 2a3 3 0 1 0 .01 6A3 3 0 0 0 20 2 M19 16a3 3 0 1 0 .01 6A3 3 0 0 0 19 16",
+        research:"M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M16 15l5 6 M8 10h6m-3-3v6",
+        trace:"M8 5h8a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h8 M5 2a3 3 0 1 0 .01 6A3 3 0 0 0 5 2 M19 16a3 3 0 1 0 .01 6A3 3 0 0 0 19 16",
+        insight:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M16 8l-3 6-5 2 3-6z",
+        investigate:"M2 6h8l2 2h10v12H2z M12 17v-6m-3 3 3-3 3 3",
+        tourAgent:"M3 5h18v13H3z M8 21h8 M7 10l3 2-3 2m6 0h4",
+        tourGate:"M5 4h14v17H5zM9 2h6v4H9zM8 13l3 3 5-6",
+        tourReplay:"M9 3V1m6 2V1M5 6h14v4a7 7 0 0 1-14 0zM12 17v5",
+        ai:"M10 14l4-4M8 11l-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3",
+        map:"M12 2v20M2 12h20M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+        list:"M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"
       };
-      $("tourReplay").onclick = () => {
-        done();
-        providerTour();
-      };
+      for(const [id,d] of Object.entries(icons)) $(id).insertAdjacentHTML("afterbegin",'<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>');
+      document.addEventListener("keydown",e=>{
+        if(e.key==="/"&&!lab.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches("input,textarea,select")){e.preventDefault();$("q").focus();}
+      });
     }
     load();
   </script>
