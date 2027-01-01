@@ -1,8 +1,27 @@
 # Threadlight
 
-**Ask your notes a question. Watch the agent choose evidence, change direction, and show where it stopped.**
+**Engineering reports 210 ms. QA reports 320 ms. The launch limit is 250 ms. Which number made it into your release brief?**
 
 [Try the interactive atlas](https://ishitark.github.io/threadlight/) · [Watch the earlier walkthrough](docs/demo.mp4) · [Recording script](KIRO_VIDEO.md)
+
+Threadlight compares documents, connects conflicting measurements to the original lines, and recommends what to check before making a decision. The public app runs the comparison in your browser. The private Fly.io Sprite adds connector access and local Qwen drafting for research packets.
+
+![Threadlight flags a latency conflict and missing payment data](docs/investigation.png)
+
+## Investigate documents in 30 seconds
+
+1. Open [Threadlight](https://ishitark.github.io/threadlight/) → **Investigate files → Try launch example**. The red links show a breached latency target. Select QA to see the original text. Select payment success to find the missing reading.
+2. Choose **Edit & recheck**. Replace QA with the [synthetic retest](examples/retest/QA.md). The graph changes to green. Open **Changes from previous review** and download the report to inspect both sets of readings.
+3. To start from files, select all three files in [examples/launch](examples/launch). Try your own UTF-8 TXT, Markdown or simple two-column CSV files. Selecting files starts analysis immediately. You can also paste text directly.
+4. Ask about a metric, “missing”, “conflicts”, “summary”, or a term from the source text. Passage search gives the highest-overlap sentence per source, with line references. **Voice** uses browser speech recognition after confirmation. That service may receive audio. **Read aloud** requires a local English voice. Typed queries work offline.
+5. **Save locally** remembers one review and its previous run, including raw text, in this browser's local storage. Use **New review → Forget saved review** to clear it. Avoid saving sensitive data on shared computers.
+
+### Scope and boundaries
+
+- Up to eight files of 100 KB each, 4,000 nonempty lines total, 100 metrics and 100 readings per metric. Use one numeric reading per line, such as `Latency: 210 ms`, `Latency was 210 ms.`, `Latency,210 ms`, or `Latency <= 250 ms`. No PDF, image OCR or general CSV parser.
+- The deterministic comparison matches normalized metric names, checks literal units and reports missing readings. Time periods and scope can differ. A discrepancy requires investigation. Unparsed text is listed for human review. Reports can include sensitive source lines.
+- With two files, **Compare text** lists lines unique to each version, ignoring surrounding whitespace, order and repeated copies. On the private Sprite, **Compare Box versions** reads the current and first available prior version of one selected file. This requires accessible version history. It makes read-only gateway requests on demand. No Box Sign. Tests use simulated Box history and voice input.
+- Selecting files runs one investigation. No background monitoring or automatic deployment occurs. The browser does not upload local documents for analysis.
 
 ![Threadlight sample atlas](docs/preview.png)
 
@@ -59,6 +78,7 @@ npm install --no-save --package-lock=false playwright@1.66.1
 npx playwright install chromium
 node test_agent.cjs
 node test_release.cjs
+node test_documents.cjs
 ```
 
 The browser suite runs offline against the standalone demo. It checks the three questions, mobile layout, citation round trips, downloaded evidence, missing terms and removal of private controls.

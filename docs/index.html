@@ -598,7 +598,7 @@
       <h1>Sample atlas</h1>
       <small id="stats"></small>
       <div id="legend"></div>
-      <button id="research">✦ Research agent</button>
+      <button id="investigate" class="primary" style="display:block;pointer-events:auto;margin-top:9px">Investigate files ↗</button><button id="research">✦ Research agent</button>
     </aside>
     <div id="dock">
       <button class="active" id="map">✧ Map</button
@@ -634,6 +634,208 @@
     </section>
     <div id="msg" hidden></div>
   </main>
+<style>
+#lab {
+  width: min(1180px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 0;
+  color: #f2f1ff;
+  background: #0c0f1e;
+  border: 1px solid #414361;
+  border-radius: 20px;
+  box-shadow: 0 24px 120px #000b;
+  overflow: auto;
+}
+#lab::backdrop {
+  background: #020411bb;
+  backdrop-filter: blur(6px);
+}
+#lab .bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#lab .bar strong {
+  margin-right: auto;
+  display: block;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+#lab .topline strong {
+  max-width: 70%;
+}
+#lab .topline {
+  padding: 16px 22px;
+  border-bottom: 1px solid #282b40;
+}
+#lab .split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(340px, 1fr);
+}
+#lab .space {
+  background: radial-gradient(ellipse at 50% 42%, #25204477, transparent 63%), #090c19;
+  padding: 22px;
+  min-width: 0;
+}
+#lab .review {
+  padding: 22px;
+  max-height: 72dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#lab h2 {
+  font-size: 24px;
+  margin: 8px 0 12px;
+}
+#lab p,
+#lab small {
+  color: #b9bfd9;
+  line-height: 1.55;
+}
+#lab small {
+  display: block;
+  font-size: 12px;
+}
+#lab .card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 9px 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #30344e;
+  background: #15192c;
+  overflow-wrap: anywhere;
+}
+#lab button.card:hover,
+#lab .card.selected {
+  border-color: #a99bf4;
+  background: #211f3c;
+}
+#lab .card b {
+  display: block;
+  margin: 6px 0;
+}
+#lab .flag {
+  font: 600 11px system-ui;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+#lab .mapview {
+  width: 100%;
+  display: block;
+  max-height: 415px;
+}
+#lab .mapview path {
+  animation: traceReview 0.6s ease-out;
+}
+@keyframes traceReview {
+  from {
+    opacity: 0.15;
+    stroke-width: 6;
+  }
+  to {
+    opacity: 1;
+    stroke-width: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lab .mapview path {
+    animation: none;
+  }
+}
+#lab .space {
+  overflow-wrap: anywhere;
+}
+#lab .review .bar {
+  position: relative;
+}
+#lab .card input,
+#lab .card textarea {
+  display: block;
+}
+#lab #caseReply {
+  white-space: pre-line;
+}
+#lab .topline {
+  background: linear-gradient(115deg, #151731, #101426);
+}
+#lab #sourceText .card {
+  border-color: #8379bb;
+}
+#lab g[role="button"] {
+  cursor: pointer;
+}
+#lab g[role="button"]:focus rect,
+#lab g[role="button"]:hover rect {
+  stroke: white;
+  stroke-width: 2;
+}
+#lab .entry {
+  max-width: 760px;
+  margin: auto;
+  padding: 24px;
+}
+#lab textarea,
+#lab input:not([type="checkbox"]) {
+  width: 100%;
+  margin: 6px 0 10px;
+  background: #080b18;
+}
+#lab textarea {
+  height: 108px;
+  resize: vertical;
+}
+#lab .muted {
+  font-size: 12px;
+  color: #bfb8e5;
+}
+#lab .alert {
+  color: #ffba99;
+}
+#lab details {
+  margin-top: 14px;
+}
+#lab summary {
+  cursor: pointer;
+  color: #c8bcff;
+}
+#lab .tools {
+  border-top: 1px solid #272b44;
+  padding: 14px 22px;
+}
+#lab .tools input {
+  flex: 1;
+  min-width: 130px;
+  margin: 0;
+}
+@media (max-width: 800px) {
+  #lab .split {
+    display: block;
+  }
+  #lab .review {
+    max-height: none;
+    padding: 15px;
+  }
+  #lab .space {
+    padding: 14px;
+  }
+  #lab .bar button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  #lab .topline,
+  #lab .tools {
+    padding: 12px;
+  }
+  #lab h2 {
+    font-size: 20px;
+  }
+}
+</style>
+<dialog id="lab" aria-label="Document investigation"></dialog>
   <script>
     const $ = (id) => document.getElementById(id),
       ctx = $("sky").getContext("2d"),
@@ -1413,6 +1615,629 @@
         )
         .map((t) => t.replace(/^gravitational$/, "gravity").replace(/^([a-z]{3,})ies$/, "$1y").replace(/^([a-z]{4,}[^s])s$/, "$1"));
     let mission;
+    // Document investigations never execute source text. All rendering uses escaped data.
+    const exampleFiles = [
+      {
+        name: "Launch requirements",
+        body: "Checkout latency <= 250 ms\nPayment success >= 99.5%\nOpen blockers <= 0",
+      },
+      {
+        name: "Engineering",
+        body: "Checkout latency: 210 ms\nPayment success: 99.8%\nOpen blockers: 0",
+      },
+      { name: "QA report", body: "Checkout latency was 320 ms.\nOpen blockers: 0" },
+    ];
+    function readClaims(files) {
+      const groups = new Map(),
+        skipped = [];
+      let total = 0;
+      const reports = new Set();
+      files.forEach(({ body, name }, doc) => {
+        let hasTarget = false,
+          hasValue = false;
+        body.split(/\r?\n/).forEach((raw, index) => {
+          const text = raw
+            .trim()
+            .replace(/^[-*#]+\s+/, "")
+            .replace(/\*\*/g, "")
+            .replace(/[.;]$/, "");
+          if (!text) return;
+          if (++total > 4000) throw Error("Use up to 4,000 nonempty lines per investigation.");
+          const m = text.match(
+            /^([^:=<>|,]{1,70}?)\s*(<=|>=|≤|≥|:|=|,|\s+is\s+|\s+was\s+|\s+must be at most\s+|\s+must be at least\s+)\s*(-?\d+(?:\.\d+)?)\s*([a-zA-Z%/$]*)$/i,
+          );
+          if (!m || m[3].replace(/\D/g, "").length > 14 || !m[1].trim()) {
+            skipped.push({ doc, row: index + 1, raw });
+            return;
+          }
+          const label = m[1].trim(),
+            key = label.toLowerCase().replace(/\s+/g, " ");
+          const op = /[<≤]|at most/i.test(m[2]) ? "<=" : /[>≥]|at least/i.test(m[2]) ? ">=" : "=";
+          if (!groups.has(key)) groups.set(key, { label, items: [] });
+          groups.get(key).items.push({ doc, row: index + 1, raw, op, value: Number(m[3]), unit: m[4] });
+          if (op === "=") hasValue = true;
+          else hasTarget = true;
+        });
+        if (hasValue || !hasTarget) reports.add(doc);
+      });
+      if (groups.size > 100) throw Error("Choose up to 100 distinct metrics per investigation.");
+      const results = Array.from(groups.values(), (g) => {
+        const facts = g.items.filter((x) => x.op === "="),
+          limits = g.items.filter((x) => x.op !== "=");
+        if (g.items.length > 100) throw Error("Use up to 100 readings per metric.");
+        const missing = [...reports].filter((i) => !facts.some((f) => f.doc === i));
+        const mixed = new Set(g.items.map((x) => x.unit)).size > 1;
+        const failed = facts.some((f) =>
+          limits.some(
+            (l) => l.unit === f.unit && (l.op === "<=" ? f.value > l.value : f.value < l.value),
+          ),
+        );
+        const disagreement = new Set(facts.map((f) => f.value)).size > 1;
+        const reasons = [];
+        if (failed) reasons.push("Outside target");
+        if (
+          !mixed &&
+          limits.some((a) => a.op === ">=" && limits.some((b) => b.op === "<=" && a.value > b.value))
+        )
+          reasons.push("Incompatible targets");
+        if (!limits.length && facts.length >= 2 && new Set(facts.map((f) => f.doc)).size < 2)
+          reasons.push("No second source");
+        if (mixed) reasons.push("Units differ");
+        if (disagreement) reasons.push("Different readings");
+        if (!facts.length) reasons.push("No measurement");
+        if (missing.length) reasons.push("Missing in " + missing.map((i) => files[i].name).join(", "));
+        if (!limits.length && facts.length < 2) reasons.push("Single reading");
+        const severity =
+          failed || mixed || disagreement || reasons.includes("Incompatible targets")
+            ? 2
+            : reasons.length
+              ? 1
+              : 0;
+        const action = reasons.includes("Incompatible targets")
+          ? "Confirm which requirement applies."
+          : mixed
+            ? "Confirm units before comparing."
+            : disagreement
+              ? "Check versions and repeat under the same conditions."
+              : failed
+                ? "Correct the failure and repeat the test."
+                : severity
+                  ? "Obtain a second reading or the missing measurements."
+                  : limits.length
+                    ? "Reported values meet the stated limits."
+                    : "Readings agree. No target supplied.";
+        return { ...g, missing, reasons, severity, action };
+      }).sort((a, b) => b.severity - a.severity);
+      const verdict = !results.length
+        ? "No comparable fields"
+        : results.some((r) => r.items.some((x) => x.op !== "=") && r.reasons.includes("Outside target"))
+          ? "Hold release"
+          : results.some((r) => r.severity) || skipped.length
+            ? "Review needed"
+            : "No differences found";
+      return { results, skipped, verdict };
+    }
+    const lab = $("lab"),
+      memoryKey = "threadlight.document.case.v1";
+    let caseFiles = [],
+      previousCase = null,
+      caseFocus = 0,
+      recognition = null;
+    function labPage(content) {
+      recognition?.abort();
+      window.speechSynthesis?.cancel();
+      if (!lab.open) {
+        hide();
+        lab.showModal();
+      }
+      lab.innerHTML =
+        '<div class="bar topline"><strong>✦ Threadlight　 /　 Document investigation</strong><button id="labClose" aria-label="Close investigation">Close ×</button></div>' +
+        content;
+      $("labClose").onclick = () => lab.close();
+      lab.scrollTop = 0;
+    }
+    lab.onclose = () => {
+      recognition?.abort();
+      window.speechSynthesis?.cancel();
+      caseFiles = [];
+      previousCase = null;
+      lab.replaceChildren();
+    };
+    function savedCase() {
+      try {
+        return JSON.parse(localStorage.getItem(memoryKey));
+      } catch {
+        return null;
+      }
+    }
+    function caseEditor(files = []) {
+      const inputs = files.length
+        ? files
+        : [
+            { name: "Document A", body: "" },
+            { name: "Document B", body: "" },
+          ];
+      labPage(
+        '<div class="entry"><div class="flag">Private in this browser</div><h2>What changed between sources?</h2><p>Choose 1–8 UTF-8 text, Markdown or simple two-column CSV files. Selecting files starts a new review. Or paste one metric per line. No document upload.</p><div class="bar"><button class="primary" id="runExample">Try launch example</button>' +
+          (savedCase()
+            ? '<button id="recallCase">Restore saved review</button><button id="forgetCase">Forget saved review</button>'
+            : "") +
+          '</div><input type=file multiple accept=".txt,.md,.csv" aria-label="Choose documents" id=caseUpload><div id=boxTools></div><p class=alert role=alert id=caseError></p><div id=caseInputs></div><div class=bar><button id=moreCase>＋ Document</button><button class=primary id=runCase>Investigate →</button></div><p>Examples: Latency &lt;= 250 ms · Latency was 320 ms · Success,99.8%. Metric names must match. Unparsed lines remain visible for review.</p></div>',
+      );
+      const add = ({ name, body }) => {
+        const node = document.createElement("div");
+        node.className = "card";
+        node.innerHTML =
+          '<input aria-label="Document name" maxlength=120><textarea spellcheck=false aria-label="Document text" maxlength=100000 placeholder="Latency: 210 ms"></textarea><button>Remove</button>';
+        node.children[0].value = name;
+        node.children[1].value = body;
+        node.children[2].onclick = () => node.remove();
+        $("caseInputs").append(node);
+      };
+      inputs.forEach(add);
+      $("moreCase").onclick = () => {
+        if ($("caseInputs").children.length < 8)
+          add({ name: "Document " + ($("caseInputs").children.length + 1), body: "" });
+      };
+      $("runExample").onclick = () => runCase(exampleFiles);
+      $("runCase").onclick = () =>
+        runCase(
+          [...$("caseInputs").children].map((n) => ({
+            name: n.children[0].value.trim(),
+            body: n.children[1].value,
+          })),
+          files.length ? files : null,
+        );
+      if ($("recallCase")) {
+        $("recallCase").onclick = () => runCase(savedCase()?.files, savedCase()?.previous);
+        $("forgetCase").onclick = () => {
+          localStorage.removeItem(memoryKey);
+          $("recallCase").remove();
+          $("forgetCase").remove();
+        };
+      }
+      $("caseUpload").onchange = async (e) => {
+        const selected = [...e.target.files];
+        if (!selected.length) return;
+        try {
+          if (
+            selected.length > 8 ||
+            selected.some((f) => f.size > 100000 || !/[.](md|txt|csv)$/i.test(f.name))
+          )
+            throw Error("Use up to eight .txt, .md or .csv files, each at most 100 KB.");
+          const docs = await Promise.all(
+            selected.map(async (f) => ({
+              name: f.name,
+              body: new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer()),
+            })),
+          );
+          if (e.target.isConnected) runCase(docs, files.length ? files : null);
+        } catch (err) {
+          if ($("caseError")) $("caseError").textContent = err.message;
+        }
+      };
+
+    }
+    function runCase(files, previous = null) {
+      try {
+        if (
+          !Array.isArray(files) ||
+          !files.length ||
+          files.length > 8 ||
+          files.some(
+            (f) =>
+              typeof f.name !== "string" ||
+              !f.name.trim() ||
+              typeof f.body !== "string" ||
+              !f.body.trim() ||
+              f.body.length > 100000,
+          )
+        )
+          throw Error("Give each document a name and text, or remove empty documents.");
+        if (new Set(files.map((f) => f.name.trim().toLowerCase())).size !== files.length)
+          throw Error("Give each source a distinct name.");
+        readClaims(files);
+        caseFiles = files;
+        previousCase = previous;
+        caseFocus = 0;
+        showCase();
+      } catch (err) {
+        if ($("caseError")) $("caseError").textContent = err.message;
+        else throw err;
+      }
+    }
+    function compareText(files) {
+      if (files.length !== 2) return [];
+      const lines = files.map((f) => f.body.split(/\r?\n/).map((s) => s.trim()));
+      const sets = lines.map((rows) => new Set(rows));
+      return lines.flatMap((rows, i) =>
+        rows.flatMap((line, j) =>
+          line && !sets[1 - i].has(line)
+            ? ["Only in " + files[i].name + " · line " + (j + 1) + " · " + line]
+            : [],
+        ),
+      );
+    }
+    function findPassages(files, words) {
+      if (!words.length) return "";
+      const hits = [];
+      for (const [doc, file] of files.entries()) {
+        let best;
+        file.body.split(/\r?\n/).forEach((line, i) => {
+          for (const sentence of line.split(/(?<=[.!?])\s+/)) {
+            const tokens = new Set(lex(sentence));
+            const score = new Set(words.filter((w) => tokens.has(w))).size;
+            if (score && (!best || score > best.score))
+              best = {
+                score,
+                text:
+                  "[" +
+                  (doc + 1) +
+                  "] " +
+                  file.name +
+                  " · line " +
+                  (i + 1) +
+                  " · " +
+                  sentence.slice(0, 450),
+              };
+          }
+        });
+        if (best) hits.push(best);
+      }
+      return hits
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4)
+        .map((h) => h.text)
+        .join("\n");
+    }
+    function showCase() {
+      const files = caseFiles,
+        { results, skipped, verdict } = readClaims(files);
+      const tones = ["#72e1c1", "#ffd184", "#ff899b"],
+        labels = ["Clear", "Check", "Conflict"];
+      const focus = results[caseFocus];
+      const old = previousCase ? readClaims(previousCase) : null;
+      const differences = compareText(files);
+      const count = results.filter((r) => r.severity === 2).length;
+      const verdictLabel =
+        files.length === 2 && differences.length && verdict === "No differences found"
+          ? "Measurements agree, text differs"
+          : verdict;
+      const summary =
+        verdictLabel +
+        ". " +
+        count +
+        (count === 1 ? " conflict" : " conflicts") +
+        " across " +
+        results.length +
+        " metrics. " +
+        skipped.length +
+        " unparsed lines.";
+      const cite = (x) =>
+        "[" + (x.doc + 1) + "] " + files[x.doc].name + " · line " + x.row + " · " + x.raw;
+      const changes = old
+        ? results
+            .flatMap((r) => {
+              const before = old.results.find((t) => t.label.toLowerCase() === r.label.toLowerCase());
+              return !before
+                ? [r.label + " added"]
+                : JSON.stringify(before.items.map(citeOld)) !== JSON.stringify(r.items.map(cite))
+                  ? [r.label + " · " + labels[before.severity] + " → " + labels[r.severity]]
+                  : [];
+            })
+            .concat(
+              old.results
+                .filter((t) => !results.some((r) => t.label.toLowerCase() === r.label.toLowerCase()))
+                .map((t) => t.label + " removed"),
+            )
+        : [];
+      function citeOld(x) {
+        return "[" + (x.doc + 1) + "] " + previousCase[x.doc].name + " · line " + x.row + " · " + x.raw;
+      }
+      const edges = [],
+        nodes = [];
+      files.forEach((f, i) => {
+        const theta =
+          (2 * Math.PI * i) / files.length - Math.PI / 2 + (files.length === 2 ? Math.PI / 2 : 0);
+        const x = files.length >= 5 ? (i % 2 ? 430 : 90) : 260 + 171 * Math.cos(theta);
+        const y =
+          files.length >= 5
+            ? 190 + (Math.floor(i / 2) - (Math.ceil(files.length / 2) - 1) / 2) * 87
+            : 190 + 143 * Math.sin(theta);
+        const claims = focus?.items.filter((t) => t.doc === i) || [],
+          missing = focus?.missing.includes(i);
+        const tone = claims.length ? tones[focus.severity] : missing ? tones[1] : "#9296ad";
+        const value = claims.length
+          ? claims
+              .map((t) => (t.op === "=" ? "" : t.op === "<=" ? "≤ " : "≥ ") + t.value + t.unit)
+              .join(", ")
+          : missing
+            ? "Missing"
+            : "No field";
+        const short = (s) => esc(s.length > 20 ? s.slice(0, 18) + "…" : s);
+        edges.push(
+          '<path d="M260 190 L' +
+            x +
+            " " +
+            y +
+            '" stroke="' +
+            tone +
+            '" stroke-width="2" ' +
+            (!claims.length ? 'stroke-dasharray="5 5"' : "") +
+            "/>",
+        );
+        nodes.push(
+          '<g role="button" tabindex="0" data-source="' +
+            i +
+            '" transform="translate(' +
+            x +
+            " " +
+            y +
+            ')"><title>' +
+            esc(f.name) +
+            '</title><rect x="-78" y="-26" width="156" height="52" rx="12" fill="#15182d" stroke="' +
+            tone +
+            '"/><text y="-5" fill="#fff">' +
+            short(f.name) +
+            '</text><text y="14" fill="' +
+            tone +
+            '">' +
+            short(value) +
+            "</text></g>",
+        );
+      });
+
+      const graph =
+        '<svg class=mapview viewBox="0 0 520 380" text-anchor="middle" font-size="12" aria-label="Sources connected to the selected metric">' +
+        Array.from(
+          { length: 85 },
+          (_, i) =>
+            '<circle cx="' +
+            ((i * 197) % 520) +
+            '" cy="' +
+            ((i * i * 67) % 380) +
+            '" r="1" fill="#9186d756"/>',
+        ).join("") +
+        '<ellipse cx="260" cy="190" rx="171" ry="143" fill="none" stroke="#aaa0ff30"/>' +
+        edges.join("") +
+        '<circle cx="260" cy="190" r="57" fill="#15132b" stroke="' +
+        tones[focus?.severity ?? 1] +
+        '"/><text x="260" y="186" fill="white" font-size="14">' +
+        (focus ? labels[focus.severity] : "Review") +
+        '</text><text x="260" y="205" fill="#c2b9f4">' +
+        files.length +
+        " sources</text>" +
+        nodes.join("") +
+        "</svg>";
+      labPage(
+        '<div class=split><div class=space><div class=flag style="color:' +
+          tones[focus?.severity ?? 1] +
+          '">' +
+          esc(verdictLabel) +
+          "</div><h2>" +
+          esc(focus?.label || "Review the source text") +
+          "</h2><small>" +
+          esc(summary) +
+          "</small>" +
+          graph +
+          "<div class=bar><span class=muted>Solid · reported　 Dashed · absent　 Select a source to inspect</span></div><div id=sourceText></div>" +
+          (files.length === 2
+            ? "<details id=lineDiff><summary>Compare text · " +
+              differences.length +
+              " lines unique to one source</summary>" +
+              differences
+                .slice(0, 25)
+                .map((d) => "<small>" + esc(d) + "</small>")
+                .join("") +
+              "<small>Full comparison in report. Line order and repeated copies are ignored.</small></details>"
+            : "") +
+          (old
+            ? "<details open><summary>Changes from previous review</summary><p>" +
+              esc(changes.join(" · ") || "No metric changes") +
+              "</p></details>"
+            : "") +
+          "<p class=muted>Checks explicit numeric fields. Versions can differ legitimately. Confirm dates and units before acting.</p></div><div class=review><div class=bar><strong>Evidence by priority</strong><button id=caseEdit>Edit & recheck</button></div>" +
+          results
+            .map(
+              (r, i) =>
+                '<button class="card ' +
+                (caseFocus === i ? "selected" : "") +
+                '" data-metric="' +
+                i +
+                '"><span class=flag style="color:' +
+                tones[r.severity] +
+                '">' +
+                labels[r.severity] +
+                "</span><b>" +
+                esc(r.label) +
+                "</b><small>" +
+                esc(r.reasons.join(" · ")) +
+                "</small><small>" +
+                esc(r.action) +
+                "</small>" +
+                (i === caseFocus
+                  ? r.items
+                      .slice(0, 12)
+                      .map((x) => "<small>" + esc(cite(x)) + "</small>")
+                      .join("")
+                  : "") +
+                "</button>",
+            )
+            .join("") +
+          (skipped.length
+            ? "<details><summary>" +
+              skipped.length +
+              " lines need manual review</summary>" +
+              skipped
+                .slice(0, 50)
+                .map((x) => "<small>" + esc(cite(x)) + "</small>")
+                .join("") +
+              "<p>All lines included in export.</p></details>"
+            : "") +
+          "<div class=bar><button class=primary id=decision>Download report ↓</button><button id=remember>Save locally</button><button id=newCase>New review</button></div><small>Saving stores source text and the prior run in this browser. New review lets you restore or forget it.</small><p id=caseStatus role=status></p></div></div>" +
+          '<div class="tools bar"><input id=askCase aria-label="Ask about the review" placeholder="Ask about any passage, metric or conflict"><button id=askNow>Ask</button><button id=talkCase>Voice</button><button id=speakCase>Read aloud</button></div><div id=caseReply role=status style="padding:0 22px 14px;overflow-wrap:anywhere"></div>',
+      );
+      lab.querySelectorAll("[data-source]").forEach((n) => {
+        n.onclick = () => {
+          const f = files[+n.dataset.source];
+          $("sourceText").innerHTML =
+            "<div class=card><strong>" +
+            esc(f.name) +
+            '</strong><div style="max-height:170px;overflow:auto;white-space:pre-wrap">' +
+            esc(f.body) +
+            "</div></div>";
+        };
+        n.onkeydown = (e) => {
+          if (["Enter", " "].includes(e.key)) {
+            e.preventDefault();
+            n.onclick();
+          }
+        };
+      });
+      lab.querySelectorAll("[data-metric]").forEach(
+        (n) =>
+          (n.onclick = () => {
+            caseFocus = +n.dataset.metric;
+            showCase();
+          }),
+      );
+      $("caseEdit").onclick = () => caseEditor(files);
+      $("newCase").onclick = () => caseEditor();
+      $("remember").onclick = () => {
+        if (savedCase() && !confirm("Replace the saved review and its previous run on this browser?"))
+          return;
+        try {
+          localStorage.setItem(memoryKey, JSON.stringify({ files, previous: previousCase }));
+          $("caseStatus").textContent = "Saved on this device. Replaces the previous saved review.";
+        } catch {
+          $("caseStatus").textContent = "Storage unavailable. Download the report instead.";
+        }
+      };
+      $("decision").onclick = () => {
+        const report = [
+          "Threadlight · Document investigation",
+          summary,
+          "Automated field comparison only. Verify context before acting.",
+          ...results.map((r) =>
+            [r.label + " · " + labels[r.severity], ...r.reasons, r.action, ...r.items.map(cite)].join(
+              "\n",
+            ),
+          ),
+          "Text differences",
+          ...differences,
+          "Unparsed lines",
+          ...skipped.map(cite),
+          "Changes",
+          ...changes,
+          ...(old ? ["Previous evidence", ...old.results.flatMap((r) => r.items.map(citeOld))] : []),
+        ].join("\n\n");
+        const a = document.createElement("a");
+        a.download = "Threadlight-decision.txt";
+        a.href = URL.createObjectURL(new Blob([report], { type: "text/plain" }));
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      const speak = (text) => {
+        if (!window.speechSynthesis) {
+          $("caseReply").textContent = text + " · Speech output is unavailable.";
+          return;
+        }
+        const voices = speechSynthesis.getVoices(),
+          voice = voices.find((v) => v.localService && /^en/i.test(v.lang));
+        if (!voice) {
+          $("caseReply").textContent = text + " · No local English voice available.";
+          return;
+        }
+        speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text.slice(0, 800));
+        utterance.voice = voice;
+        speechSynthesis.speak(utterance);
+      };
+      let reply = summary + " " + (focus ? focus.label + ". " + focus.action : "");
+      const ask = (q, read = false) => {
+        const words = lex(q),
+          rank = results
+            .map((r, i) => ({ r, i, score: lex(r.label).filter((t) => words.includes(t)).length }))
+            .sort((a, b) => b.score - a.score);
+        const match = rank.find((x) => x.score > 0);
+        if (match && caseFocus !== match.i) {
+          caseFocus = match.i;
+          showCase();
+          $("askCase").value = q;
+          $("askNow").click();
+          if (read) $("speakCase").click();
+          return;
+        }
+        const selected = match
+          ? [match.r]
+          : /missing|absent/i.test(q)
+            ? results.filter((r) => r.missing.length)
+            : /conflict|disagree/i.test(q)
+              ? results.filter((r) => r.severity === 2)
+              : [];
+        reply = selected.length
+          ? selected
+              .slice(0, 5)
+              .map(
+                (r) =>
+                  r.label +
+                  ". " +
+                  r.reasons.join(". ") +
+                  ". " +
+                  r.items.slice(0, 5).map(cite).join(". ") +
+                  ". " +
+                  r.action,
+              )
+              .join(" ")
+          : /summary|ship|decision|status/i.test(q)
+            ? summary
+            : findPassages(files, words) ||
+              "No matching finding. Try a metric name, missing fields, conflicts or summary.";
+        $("caseReply").textContent = reply;
+        $("caseReply").scrollIntoView({ block: "nearest" });
+        if (read) speak(reply);
+      };
+      $("askNow").onclick = () => ask($("askCase").value);
+      $("askCase").onkeydown = (e) => {
+        if (e.key === "Enter") $("askNow").click();
+      };
+      $("speakCase").onclick = () => speak(reply);
+      $("talkCase").onclick = () => {
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) {
+          $("caseReply").textContent = "Voice input is unavailable. Type a question instead.";
+          return;
+        }
+        if (
+          !confirm(
+            "Your browser may send microphone audio to its speech provider. Only say your question. Continue?",
+          )
+        )
+          return;
+        recognition?.abort();
+        const r = (recognition = new Speech());
+        r.lang = "en-US";
+        r.continuous = false;
+        const input = $("askCase");
+        r.onresult = (e) => {
+          if (input.isConnected && lab.open) {
+            input.value = e.results[0][0].transcript;
+            ask(input.value, true);
+          }
+        };
+        r.onerror = () => {
+          if (input.isConnected)
+            $("caseReply").textContent = "Could not hear the question. Try typing it.";
+        };
+        $("caseReply").textContent = "Listening…";
+        try {
+          r.start();
+        } catch {
+          $("caseReply").textContent = "Voice unavailable. Type your question instead.";
+        }
+      };
+    }
+    $("investigate").onclick = () => caseEditor();
     // Evaluate explicit targets only. Never execute text from a report.
     function checkLaunch([rules, ...reports]) {
       const parsed = [rules, ...reports].map((text, i) => {
@@ -2041,7 +2866,7 @@
     };
     window.onresize = resize;
     window.onkeydown = (e) => {
-      if (e.key == "Escape") hide();
+      if (e.key == "Escape" && !lab.open) hide();
     };
     {
       let seen = false;

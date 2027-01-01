@@ -1,0 +1,3 @@
+Checkout latency <= 250 ms
+Payment success >= 99.5%
+Open blockers <= 0

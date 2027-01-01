@@ -95,8 +95,29 @@ def summarize(d):
     finally:
         model_slot.release()
 
+def box_versions(ref):
+    if not isinstance(ref,str) or not re.fullmatch(r'[0-9]{1,24}',ref):
+        raise ValueError()
+    path='/2.0/files/'+ref
+    info=json.loads(call('box',path+'?fields=name,file_version'))
+    if not info['name'].lower().endswith(('.md','.txt','.csv')):
+        raise ValueError()
+    current=info['file_version']['id']
+    history=json.loads(call('box',path+'/versions?limit=100&fields=id,trashed_at,created_at'))
+    prior=next((v['id'] for v in history['entries']
+                if v['id']!=current and not v.get('trashed_at')),None)
+    if not all(isinstance(v,str) and re.fullmatch(r'[0-9]{1,24}',v) for v in (prior,current)):
+        raise ValueError()
+    result=[]
+    for label,version in [('Previous',prior),('Current',current)]:
+        raw=call('box',path+'/content?version='+version)
+        if not raw or len(raw)>100000: raise ValueError()
+        result.append(dict(name=label+' · '+info['name'],body=raw.decode('utf-8-sig')))
+    return result
+
 def run(c,d):
     action=d['action']
+    if action=='versions':return box_versions(d['ref'])
     if action=='summarize':return summarize(d)
     if action=='graph':return graph(c,d.get('q',''))
     if action=='voice':

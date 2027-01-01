@@ -13,6 +13,7 @@ def replace_block(start,end,replacement,drop_end=False):
     i=html.index(start)
     j=html.index(end,i)+(len(end) if drop_end else 0)
     html=html[:i]+replacement+html[j:]
+replace_block('      // Box controls start','      // Box controls end','',True)
 replace_block('        // Private inference','        // End private inference','',True)
 replace_block('    async function api','    window.onunhandledrejection',r"""
     const sample=DATA;

@@ -6,6 +6,21 @@ os.environ['MG_DB'] = str(Path(tmp.name) / 'test.db')
 import app
 
 class EngineTests(unittest.TestCase):
+    def test_box_versions(self):
+        with patch.object(app,'call',side_effect=[
+            b'{"name":"QA.md","file_version":{"id":"42"}}',
+            b'{"entries":[{"id":"41","trashed_at":"yesterday"},{"id":"40"}]}',
+            b"Latency: 220 ms",b"Latency: 310 ms"
+        ]) as gateway:
+            pair=app.run(None,dict(action='versions',ref="123"))
+            self.assertEqual([r['body'] for r in pair],["Latency: 220 ms","Latency: 310 ms"])
+            self.assertEqual([c.args[1] for c in gateway.call_args_list[-2:]],
+                             ['/2.0/files/123/content?version=40','/2.0/files/123/content?version=42'])
+        with patch.object(app,'call',side_effect=[
+            b'{"name":"QA.txt","file_version":{"id":"42"}}',b'{"entries":[]}']):
+            with self.assertRaises(ValueError): app.box_versions("123")
+        with self.assertRaises(ValueError): app.box_versions("123/other")
+
     def test_draft_checks(self):
         facts = ["Gravity draws gas into halos.", "The review lasted 12 days."]
         for claim in ["Gravity never draws gas into halos.",
