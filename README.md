@@ -8,6 +8,26 @@
 
 Threadlight compares documents, connects conflicting measurements to the original lines, and recommends what to check before making a decision. The public app runs the comparison in your browser. The private Fly.io Sprite adds connector access and local Qwen drafting for research packets.
 
+## Follow a release decision
+
+Open **Investigate files → Investigation timeline** on the public Sprite. The private Sprite retrieved three [launch files](examples/launch) using the GitHub connector. [The receipt](docs/receipt.json) records their pinned revision and SHA-256 fingerprints. **Verify against GitHub** downloads those three public files directly from GitHub and compares the bytes in your browser. It sends no personal documents. This checks file integrity. It cannot independently attest where the receipt was produced.
+
+**Inspect conflicts** shows why the recommendation changed. Engineering reports 210 ms, QA reports 320 ms, and the requirement is 250 ms. Check the cited lines and compare the [retest](examples/retest/QA.md). The public timeline replays a captured import and a report generated at build time. Visitors have no access to the private connector gateway.
+
+## Watch a Box folder on the private Sprite
+
+Open **Investigate files → Box monitor**. Choose a dedicated non-root folder with at most 100 entries and up to eight UTF-8 TXT, CSV or Markdown documents of at most 100 KB each. Confirm your provider allowance before starting. **Check once** replaces the current schedule with one check. **Watch folder** checks immediately and five more times at 15-minute intervals while the service runs. Sleeping Sprites resume on their next wake. **Stop** prevents further polling and retains the last review.
+
+The monitor stores the latest source snapshot, report, schedule and up to 30 events in the shared private SQLite database. It compares pinned versions and checks literal metric names, numeric values, limits and units. Unparsed lines require review. The browser investigation offers additional text analysis. The automated report covers numeric findings only.
+
+The report stays a draft until someone selects a source file and confirms the exact comment. Everyone who can read that file may see evidence from other files. Threadlight rechecks the manifest first. It blocks stale reviews and reports over 1,000 characters. Box must permit comments. If delivery is uncertain, check Box manually. The worker never retries a write automatically. No Box Sign is involved.
+
+### Reproduce the checks
+
+Run `python3 -B test_watch.py` for the labeled examples and mocked gateway tests. On the 20 hand-written numeric cases in [test_watch.py](test_watch.py), the engine flagged all 10 positives and left all 10 negatives unflagged. This is a regression check on a small, fixed set. It does not estimate accuracy on unseen documents.
+
+With Playwright Chromium installed, run `node test_approval.cjs` for the private workflow against a fake gateway and `node test_timeline.cjs` for the public replay. Set `VERIFY=1` for the live GitHub comparison. To regenerate the receipt, run `python3 -B capture.py` on a GitHub-connected Sprite with the pinned revision and review its JSON before replacing docs/receipt.json. Then rebuild with `python3 -B build_demo.py`.
+
 ## Check a delivery against an invoice
 
 Open **Investigate files → Check invoice & QR**. The sample invoice is $2 over its calculated total. Print the [sample delivery label](docs/invoice-label.png) and photograph it with the file control, or choose the PNG directly. Correct the total to 50.00. Change the invoice ID to see a mismatch.
@@ -89,7 +109,7 @@ The numbered overview quotes source sentences. Term coverage does not establish 
 
 | Component | Responsibility |
 | --- | --- |
-| [Public atlas](docs/index.html) | 25 illustrative notes, interactive research, citations and local downloads. No provider calls or personal data. |
+| [Public atlas](docs/index.html) | 25 illustrative notes, interactive research, citations and local downloads. Optional public GitHub verification. No private connector access. |
 | [Private Sprite](app.py) | Python HTTP service, SQLite, connector gateway requests and local draft checks. Keep Sprite authentication enabled. |
 | [Local inference](synthesize.mjs) | Runs Qwen2.5-0.5B-Instruct on CPU. No external model API. |
 | [Connector diagnostics](connectors.py) | Checks the configured gateway integrations. |

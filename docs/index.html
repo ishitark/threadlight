@@ -2838,6 +2838,61 @@ Total: 52.00</textarea>
       };
       check();
     }
+    function renderWatch(state, sample=false) {
+      const r=state.review, files=r?.files || [];
+      const stamp=t=>new Date(t*1000).toLocaleTimeString();
+      labPage(`<div class="entry">
+        <div class="flag">${sample?'GitHub · recorded Sprite import':'Box · private Sprite'}</div>
+        <h2>Investigation timeline</h2>
+        ${sample?`<p>Three public files retrieved through the GitHub connector on ${esc(state.at.slice(0,10))}. Verify the originals independently or explore the recorded evidence.</p>
+          <button id="verifyFiles">Verify against GitHub</button> <a href="receipt.json" target="_blank" rel="noopener">Import receipt ↗</a>`:
+        `<label>Dedicated Box folder ID<input id="folderId" inputmode="numeric" placeholder="Numeric ID" value="${state.folder||''}"></label>
+          <div class="bar"><button id="pollOnce">Check once</button><button id="beginWatch" class="primary">Watch folder</button>
+          <button id="stopWatch" ${state.remaining?'':'disabled'}>Stop</button><button id="refreshWatch">Refresh</button></div>
+          <small>Reads up to 8 TXT, MD or CSV files, 100 KB each. Six checks, 15 minutes apart while the Sprite runs. The latest review is saved on the private Sprite. Uses Box quota and Sprite compute. Start only within your free allowance.</small>
+          <p>${state.remaining?'Checks left · '+state.remaining+' · Next due '+stamp(state.due):'Monitoring off'}</p>`}
+        <p role="status" id="watchStatus"></p>
+        <ol style="list-style:none;padding:0;border-left:2px solid #7363cb">${state.events.slice().reverse().map(e=>
+          '<li style="padding:6px 14px;overflow-wrap:anywhere"><small>'+esc(e.at?stamp(e.at):e.step)+'</small> '+esc(e.text)+'</li>').join('')}</ol>
+        ${r?`<div class="card"><div class="flag">${state.valid?esc(r.status):'Outdated · check again'}</div>
+          <pre id="watchReport" style="font:inherit;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.report)}</pre>
+          <div class="bar"><button id="viewEvidence" class="primary">Inspect conflicts →</button><button id="exportWatch">Download report</button></div>
+          ${sample?'<p>Read-only replay · no Box write</p>':
+            r.delivery!=='draft'?'<p>Delivery · '+esc(r.delivery)+' · file '+esc(r.target)+'</p>':
+            state.valid && r.report.length<=1000?`<label>Post the full report as a comment on
+              <select id="deliveryTarget">${files.map(f=>'<option value="'+f.id+'">'+esc(f.name)+' · '+f.id+'</option>').join('')}</select></label>
+              <p>Everyone with access to this file may see evidence from all listed sources.</p><button id="approveReport">Review and approve…</button>`:
+              '<p>Delivery disabled for stale reports or reports over 1,000 characters.</p>'}</div>`:''}
+        <button id="backWatch">Back to documents</button></div>`);
+      $("backWatch").onclick=()=>caseEditor();
+      if(r) {
+        $("viewEvidence").onclick=()=>runCase(files.map(f=>({body:f.body,name:f.name})));
+        $("exportWatch").onclick=()=>{
+          const a=document.createElement("a");
+          a.href=URL.createObjectURL(new Blob([r.report],{type:"text/plain"}));
+          a.download="threadlight-review.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+        };
+      }
+      const feedback=$("watchStatus");
+      if(sample) {
+        $("verifyFiles").onclick=async e=>{
+          const button=e.currentTarget;button.disabled=true;
+          feedback.textContent="Reading public files…";
+          try {
+            for(const file of files){
+              const res=await fetch("https://raw.githubusercontent.com/ishitark/threadlight/"+state.revision+"/examples/launch/"+encodeURIComponent(file.name),{credentials:"omit",signal:AbortSignal.timeout(15000)});
+              if(!res.ok)throw Error();
+              const hash=await crypto.subtle.digest("SHA-256",await res.arrayBuffer());
+              const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+              if(hex!==file.sha256){feedback.textContent="Fingerprint mismatch · "+file.name;return;}
+            }
+            feedback.textContent="Verified · all three files match the Sprite import.";
+          } catch {feedback.textContent="Verification unavailable. Check your connection or open the receipt.";}
+          finally {button.disabled=false;}
+        };
+        return;
+      }
+    }
     function caseEditor(files = []) {
       stopMonitoring();resetModel();semanticTrace=[];
       const inputs = files.length
@@ -2847,7 +2902,7 @@ Total: 52.00</textarea>
             { name: "Document B", body: "" },
           ];
       labPage(
-        '<div class="entry"><div class="flag">Private in this browser</div><h2>What changed between sources?</h2><p>Choose 1–8 UTF-8 text, Markdown or simple two-column CSV files. Selecting files starts a new review. Or paste one metric per line. No document upload.</p><div class="bar"><button class="primary" id="runExample">Try launch example</button><button id="receiving">Check invoice &amp; QR</button>' +
+        '<div class="entry"><div class="flag">Private in this browser</div><h2>What changed between sources?</h2><p>Choose 1–8 UTF-8 text, Markdown or simple two-column CSV files. Selecting files starts a new review. Or paste one metric per line. No document upload.</p><div class="bar"><button class="primary" id="runExample">Try launch example</button><button id="watchHub">Investigation timeline</button><button id="receiving">Check invoice &amp; QR</button>' +
           (savedCase()
             ? '<button id="recallCase">Restore saved review</button><button id="forgetCase">Forget saved review</button>'
             : "") +
@@ -2875,6 +2930,7 @@ Total: 52.00</textarea>
         tryAI.onclick=()=>{runCase(investigationSample);$("askCase").value="Why are buyers waiting so long?";modelSearch();};
         $("runExample").after(tryAI);
       }
+      $("watchHub").onclick=()=>renderWatch({"revision": "53a87ec1a6e5c05ec12620db522b54105e31a588", "at": "2027-01-01T12:05:40.031240+00:00", "files": [{"name": "Requirements.txt", "sha256": "94e243cabbea71421a20d3c5e44ec17247d4a3029008a008eb75ecf8a484e1b6"}, {"name": "Engineering.csv", "sha256": "a6fbbae77abd79041e674a59546c205da52f09c44d8d207687ad8e8620bb6cad"}, {"name": "QA.md", "sha256": "c928b1d103c376f66a01d0fa1fed27513dfff0197684bdabb71c72e7257a0f43"}], "events": [{"step": "01", "text": "GitHub connector \u00b7 retrieved three pinned sources"}, {"step": "02", "text": "Compared two observations against the 250 ms limit"}, {"step": "03", "text": "Flagged 320 ms \u00b7 70 ms above limit"}, {"step": "04", "text": "Prepared cited report \u00b7 no delivery"}], "review": {"report": "Threadlight \u00b7 Review required\ncheckout latency \u00b7 readings disagree, outside limit\n0 unparsed lines \u00b7 3 metrics\nCheck units, scope and source dates before acting.\ncheckout latency \u003c=250ms [Requirements.txt v53a87ec L1], =210ms [Engineering.csv v53a87ec L1], =320ms [QA.md v53a87ec L1]\npayment success >=99.5% [Requirements.txt v53a87ec L2], =99.8% [Engineering.csv v53a87ec L2]\nopen blockers \u003c=0 [Requirements.txt v53a87ec L3], =0 [Engineering.csv v53a87ec L3], =0 [QA.md v53a87ec L2]", "flags": ["checkout latency \u00b7 readings disagree, outside limit"], "skipped": 0, "status": "Review required", "files": [{"name": "Requirements.txt", "sha256": "94e243cabbea71421a20d3c5e44ec17247d4a3029008a008eb75ecf8a484e1b6", "body": "Checkout latency \u003c= 250 ms\nPayment success >= 99.5%\nOpen blockers \u003c= 0\n", "version": "53a87ec"}, {"name": "Engineering.csv", "sha256": "a6fbbae77abd79041e674a59546c205da52f09c44d8d207687ad8e8620bb6cad", "body": "Checkout latency,210 ms\nPayment success,99.8%\nOpen blockers,0\n", "version": "53a87ec"}, {"name": "QA.md", "sha256": "c928b1d103c376f66a01d0fa1fed27513dfff0197684bdabb71c72e7257a0f43", "body": "Checkout latency was 320 ms.\nOpen blockers: 0\n", "version": "53a87ec"}]}, "valid": true},true);
       $("receiving").onclick = receiving;
       $("runExample").onclick = () => runCase(exampleFiles);
       $("runCase").onclick = () =>

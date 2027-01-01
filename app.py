@@ -1,3 +1,4 @@
+import watch
 import base64,collections,functools,http.server,json,math,os,re,sqlite3,subprocess,urllib.request
 from pathlib import Path
 os.chdir(Path(__file__).parent)
@@ -117,6 +118,7 @@ def box_versions(ref):
 
 def run(c,d):
     action=d['action']
+    if action=='watch':return watch.handle(c,call,d)
     if action=='versions':return box_versions(d['ref'])
     if action=='summarize':return summarize(d)
     if action=='graph':return graph(c,d.get('q',''))
@@ -169,4 +171,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except Exception as e:
             print(type(e).__name__,getattr(e,'code',''),flush=True)
             self.send(b'{"error":"Could not complete request. Check the source, size and connector access."}',status=400)
-if __name__=='__main__':http.server.ThreadingHTTPServer((os.getenv('MG_HOST','127.0.0.1'),8080),Handler).serve_forever()
+if __name__=='__main__':
+    watch.start(connect,call)
+    http.server.ThreadingHTTPServer((os.getenv('MG_HOST','127.0.0.1'),8080),Handler).serve_forever()

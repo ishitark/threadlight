@@ -38,6 +38,25 @@ replace_block('        $("draft").onclick', '      };\n      renderBrief();', ''
 replace_block('      $("reflect").onclick', '    }\n    let canvas', '')
 html=html.replace('<button id=draft>Save as a note</button>', '').replace('<button class=primary id=reflect>Write a reflection</button>', '')
 html=html.replace('id="add" class="primary">＋ Add memory','id="watchDemo" class="primary">▶ Watch demo').replace('Pinecone settings','View project on GitHub').replace('>Tools</button>','>GitHub ↗</button>').replace('My atlas','Sample atlas').replace('No path yet. Add a bridging note or run Memory tools.','No path in this sample. Try two other memories.')
-assert all(x not in html for x in ['private inference', 'fetch(', 'getUserMedia', 'removeNote(', 'Save as a note','Write a reflection','"add"', 'id="mic"', 'api("delete"'])
+import hashlib, watch
+receipt=json.loads(Path('docs/receipt.json').read_text())
+files=[]
+for item in receipt['files']:
+    assert item['name'] in ('QA.md','Requirements.txt','Engineering.csv')
+    raw=(Path('examples/launch')/item['name']).read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==item['sha256']
+    files.append(dict(item,body=raw.decode(),version=receipt['revision'][:7]))
+review=watch.investigate(files)
+events=[dict(step='01',text='GitHub connector · retrieved three pinned sources'),
+        dict(step='02',text='Compared two observations against the 250 ms limit'),
+        dict(step='03',text='Flagged 320 ms · 70 ms above limit'),
+        dict(step='04',text='Prepared cited report · no delivery')]
+sample=dict(receipt,events=events,review=dict(review,files=files),valid=True)
+html=html.replace('Box monitor</button>', 'Investigation timeline</button>').replace(
+    'async()=>renderWatch(await api("watch",{op:"status"}))',
+    '()=>renderWatch('+json.dumps(sample).replace('<',r'\u003c')+',true)')
+replace_block('      async function request(op,extra={})','    function caseEditor(', '    }\n')
+
+assert all(x not in html for x in ['private inference', 'fetch("/api"', 'getUserMedia', 'removeNote(', 'Save as a note','Write a reflection','"add"', 'id="mic"', 'api("delete"'])
 assert 'id="watchDemo"' in html and 'id="research"' in html
 Path('docs/index.html').write_text(html)
