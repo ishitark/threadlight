@@ -2,6 +2,8 @@
 
 **Engineering reports 210 ms. QA reports 320 ms. The launch limit is 250 ms. Which number made it into your release brief?**
 
+[Live sample on a Fly Sprite](https://threadlight-demo-carh6.sprites.app/) · Runs from an isolated copy of docs/ while free credit lasts. The private connector service stays authenticated.
+
 [Try the interactive atlas](https://ishitark.github.io/threadlight/) · [Watch the earlier walkthrough](docs/demo.mp4) · [Recording script](KIRO_VIDEO.md)
 
 Threadlight compares documents, connects conflicting measurements to the original lines, and recommends what to check before making a decision. The public app runs the comparison in your browser. The private Fly.io Sprite adds connector access and local Qwen drafting for research packets.
