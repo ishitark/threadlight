@@ -155,7 +155,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def send(self,data,mime='application/json',status=200):
         self.send_response(status);self.send_header('Content-Type',mime);self.send_header('Cache-Control','no-store');self.send_header('X-Frame-Options','DENY');self.end_headers();self.wfile.write(data)
     def do_GET(self):
-        if self.path=='/':self.send(Path('index.html').read_bytes(),'text/html; charset=utf-8')
+        if self.path=='/':
+            from build_sprite import bundle
+            self.send(bundle().encode(),'text/html; charset=utf-8')
         else:self.send_error(404)
     def do_POST(self):
         if self.path!='/api' or self.headers.get('X-MindGalaxy')!='1':return self.send_error(403)

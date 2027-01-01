@@ -1522,6 +1522,7 @@ aside nav #research.navActive {
   }
 }
 </style>
+  <script src="vendor/jsQR.js"></script>
   <script>
     const $ = (id) => document.getElementById(id),
       ctx = $("sky").getContext("2d"),
@@ -2738,6 +2739,105 @@ aside nav #research.navActive {
         return null;
       }
     }
+    // Compile only bounded integer constants and predefined operations.
+    // Free text, filenames and QR contents never become executable source.
+    function receiving() {
+      labPage(`<div class="entry"><div class="flag">Receiving · USD</div>
+        <h2>Check a delivery invoice</h2>
+        <p>Paste an invoice using the sample fields. Each line item is quantity × unit price. Checks run locally as you edit.</p>
+        <div class="card"><textarea id="invoice" aria-label="Invoice text" style="min-height:210px;font-family:monospace">Invoice: INV-1042
+Supplier: Atlas Paper
+PO: PO-27
+Item: 3 x 12.50
+Item: 2 x 5.00
+Tax: 2.50
+Total: 52.00</textarea>
+        <label>Delivery label · scan a printed QR or choose its photo
+        <input type="file" id="labelPhoto" accept="image/*" capture="environment"></label>
+        <a href="invoice-label.png" download>Download sample QR label</a>
+        <p id="scanStatus" role="status">No label scanned</p></div>
+        <div class="card" aria-live="polite"><strong id="verdict"></strong><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="findings"></pre>
+        <details><summary>Executed JavaScript</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="program"></pre></details></div>
+        <button id="backReview">Back to documents</button></div>`);
+      let label = "", worker, scan = 0;
+      const input = $("invoice");
+      const cleanup = () => { worker?.terminate(); scan++; };
+      lab.addEventListener("close", cleanup, {once:true});
+      $("backReview").onclick = () => { cleanup(); lab.removeEventListener("close",cleanup); caseEditor(); };
+      function check() {
+        worker?.terminate();
+        const issues = [], items = [], fields = new Map();
+        $("program").textContent = "Waiting for valid amounts";
+        $("findings").textContent = "";
+        $("verdict").textContent = "Checking…";
+        const amount = s => /^\d{1,7}(?:\.\d{1,2})?$/.test(s) ? Math.round(Number(s)*100) : null;
+        const lines = input.value.split(/\r?\n/);
+        if(lines.length > 100) { $("verdict").textContent = "Review required · maximum 100 lines"; return; }
+        lines.forEach((line,i) => {
+          if(!line.trim()) return;
+          const match = line.trim().match(/^(Invoice|Supplier|PO|Tax|Total|Item):\s*(.+)$/i);
+          if(!match) return issues.push("Line "+(i+1)+" · unsupported field or missing value");
+          const key = match[1].toLowerCase(), value = match[2].trim();
+          if(key === "item") {
+            const parts = value.match(/^([1-9]\d{0,3})\s*[x×]\s*(\S+)$/i);
+            if(!parts || amount(parts[2])===null) issues.push("Line "+(i+1)+" · invalid quantity or price");
+            else items.push(Number(parts[1])+" * "+amount(parts[2]));
+          } else if(fields.has(key)) issues.push("Duplicate "+key);
+          else fields.set(key,value);
+        });
+        for(const key of ["invoice","supplier","po"]) if(!fields.get(key)) issues.push("Missing "+key);
+        if(!items.length) issues.push("No valid items");
+        if(label && label!==fields.get("invoice")) issues.push("Delivery label does not match invoice");
+        const tax = amount(fields.get("tax")), total = amount(fields.get("total"));
+        function finish(summary) {
+          $("verdict").textContent = issues.length ? "Review required" : label ? "Checks passed · label matched" : "Amounts verified · label pending";
+          $("findings").textContent = [...issues,summary].join("\n");
+        }
+        if(tax===null || total===null || !items.length) {
+          if(tax===null || total===null) issues.push("Enter tax and total in USD with up to two decimal places");
+          return finish("Reconciliation incomplete");
+        }
+        const source = "const expected = "+items.join(" + ")+" + "+tax+";\npostMessage([expected, "+total+" - expected]);";
+        const url = URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+        try {
+          const job = worker = new Worker(url);
+          job.onmessage = ({data:[expected,delta]}) => {
+            if(job!==worker || !input.isConnected) return;
+            job.terminate();
+            $("program").textContent = source;
+            if(delta) issues.push("Declared total is $"+(Math.abs(delta)/100).toFixed(2)+(delta>0?" over":" under")+" the calculated amount");
+            finish("Calculated total · $"+(expected/100).toFixed(2));
+          };
+          job.onerror = () => { if(job===worker && input.isConnected) finishError(); };
+        } catch { finishError(); } finally { URL.revokeObjectURL(url); }
+        function finishError(){ issues.push("Browser blocked calculation"); finish("Reconciliation incomplete"); }
+      }
+      input.oninput = check;
+      $("labelPhoto").onchange = async e => {
+        const ticket = ++scan, file = e.target.files[0];
+        label = ""; check();
+        $("scanStatus").textContent = "Reading label…";
+        let bitmap;
+        try {
+          if(!file || file.size>12000000) throw Error();
+          bitmap = await createImageBitmap(file);
+          if(ticket!==scan || !input.isConnected) return;
+          const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+          const scale = Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+          canvas.width=bitmap.width*scale; canvas.height=bitmap.height*scale;
+          ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+          const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+          const code=jsQR(pixels.data,pixels.width,pixels.height)?.data;
+          if(!/^[A-Za-z0-9_-]{1,80}$/.test(code)) throw Error();
+          label=code;
+          $("scanStatus").textContent="Scanned · "+label;
+          check();
+        } catch {
+          if(ticket===scan && input.isConnected) $("scanStatus").textContent="Use a clear QR photo under 12 MB containing only the invoice ID.";
+        } finally {bitmap?.close();}
+      };
+      check();
+    }
     function caseEditor(files = []) {
       stopMonitoring();resetModel();semanticTrace=[];
       const inputs = files.length
@@ -2747,7 +2847,7 @@ aside nav #research.navActive {
             { name: "Document B", body: "" },
           ];
       labPage(
-        '<div class="entry"><div class="flag">Private in this browser</div><h2>What changed between sources?</h2><p>Choose 1–8 UTF-8 text, Markdown or simple two-column CSV files. Selecting files starts a new review. Or paste one metric per line. No document upload.</p><div class="bar"><button class="primary" id="runExample">Try launch example</button>' +
+        '<div class="entry"><div class="flag">Private in this browser</div><h2>What changed between sources?</h2><p>Choose 1–8 UTF-8 text, Markdown or simple two-column CSV files. Selecting files starts a new review. Or paste one metric per line. No document upload.</p><div class="bar"><button class="primary" id="runExample">Try launch example</button><button id="receiving">Check invoice &amp; QR</button>' +
           (savedCase()
             ? '<button id="recallCase">Restore saved review</button><button id="forgetCase">Forget saved review</button>'
             : "") +
@@ -2775,6 +2875,7 @@ aside nav #research.navActive {
         tryAI.onclick=()=>{runCase(investigationSample);$("askCase").value="Why are buyers waiting so long?";modelSearch();};
         $("runExample").after(tryAI);
       }
+      $("receiving").onclick = receiving;
       $("runExample").onclick = () => runCase(exampleFiles);
       $("runCase").onclick = () =>
         runCase(

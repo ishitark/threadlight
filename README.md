@@ -6,6 +6,14 @@
 
 Threadlight compares documents, connects conflicting measurements to the original lines, and recommends what to check before making a decision. The public app runs the comparison in your browser. The private Fly.io Sprite adds connector access and local Qwen drafting for research packets.
 
+## Check a delivery against an invoice
+
+Open **Investigate files → Check invoice & QR**. The sample invoice is $2 over its calculated total. Print the [sample delivery label](docs/invoice-label.png) and photograph it with the file control, or choose the PNG directly. Correct the total to 50.00. Change the invoice ID to see a mismatch.
+
+The receiving policy requires one supplier, purchase order, invoice ID, tax and total, plus at least one item. Use the displayed USD format, one field per line, up to 100 lines. QR codes contain only the invoice ID. This checks completeness and arithmetic, without authenticating suppliers or certifying regulatory compliance.
+
+Every edit compiles a reconciliation program using validated integer cents and quantities. A new browser worker runs it automatically. Expand **Executed JavaScript** to inspect it. No uploaded code runs. Photos stay local and use [jsQR 1.4.0](docs/vendor/jsQR-LICENSE.txt). Run `node test_receiving.cjs` with Playwright installed. Private deployments need build_sprite.py and the scanner assets alongside the source, or use `python3 build_sprite.py` to produce a bundled index for an existing single-file service.
+
 ## Run the AI investigation
 
 Choose **Investigate files → Try local AI** on the [public demo](https://ishitark.github.io/threadlight/). The first run downloads about 34 MB of static assets. MiniLM runs inside a browser worker. No login, API key or document upload is required.
