@@ -11,7 +11,7 @@ Threadlight compares documents, connects conflicting measurements to the origina
 ## Investigate documents in 30 seconds
 
 1. Open [Threadlight](https://ishitark.github.io/threadlight/) → **Investigate files → Try launch example**. The red links show a breached latency target. Select QA to see the original text. Select payment success to find the missing reading.
-2. Choose **Edit & recheck**. Replace QA with the [synthetic retest](examples/retest/QA.md). The graph changes to green. Open **Changes from previous review** and download the report to inspect both sets of readings.
+2. Choose **Try a simulated QA retest** or **Edit & recheck** and replace QA with the [synthetic retest](examples/retest/QA.md). The graph changes to green. Open **Changes from previous review** and download the report to inspect both sets of readings.
 3. To start from files, select all three files in [examples/launch](examples/launch). Try your own UTF-8 TXT, Markdown or simple two-column CSV files. Selecting files starts analysis immediately. You can also paste text directly.
 4. Ask about a metric, “missing”, “conflicts”, “summary”, or a term from the source text. Passage search gives the highest-overlap sentence per source, with line references. **Voice** uses browser speech recognition after confirmation. That service may receive audio. **Read aloud** requires a local English voice. Typed queries work offline.
 5. **Save locally** remembers one review and its previous run, including raw text, in this browser's local storage. Use **New review → Forget saved review** to clear it. Avoid saving sensitive data on shared computers.

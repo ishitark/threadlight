@@ -1915,14 +1915,17 @@
         " unparsed lines.";
       const cite = (x) =>
         "[" + (x.doc + 1) + "] " + files[x.doc].name + " · line " + x.row + " · " + x.raw;
+      // Source order, formatting and moved lines do not change a measurement.
+      const readings = (row, sources) => JSON.stringify(row.items.map(x =>
+        JSON.stringify([sources[x.doc].name, x.op, x.value, x.unit])).sort());
       const changes = old
         ? results
             .flatMap((r) => {
               const before = old.results.find((t) => t.label.toLowerCase() === r.label.toLowerCase());
               return !before
                 ? [r.label + " added"]
-                : JSON.stringify(before.items.map(citeOld)) !== JSON.stringify(r.items.map(cite))
-                  ? [r.label + " · " + labels[before.severity] + " → " + labels[r.severity]]
+                : before.severity !== r.severity || readings(before, previousCase) !== readings(r, files)
+                  ? [r.label + " · " + (before.severity === r.severity ? "Readings changed" : labels[before.severity] + " → " + labels[r.severity])]
                   : [];
             })
             .concat(
@@ -2101,6 +2104,17 @@
             showCase();
           }),
       );
+      if (files === exampleFiles) {
+        const retest = document.createElement("button");
+        retest.className = "card";
+        retest.id = "sampleRetest";
+        retest.textContent = "Try a simulated QA retest → 210 ms · 99.8% success";
+        retest.onclick = () => runCase([files[0], files[1], {
+          name: "QA report",
+          body: "Checkout latency was 210 ms.\nPayment success: 99.8%\nOpen blockers: 0"
+        }], files);
+        $("caseEdit").parentElement.after(retest);
+      }
       $("caseEdit").onclick = () => caseEditor(files);
       $("newCase").onclick = () => caseEditor();
       $("remember").onclick = () => {
